@@ -14,7 +14,7 @@ inputFormUI <- function(id) {
     dateInput(
       ns("birth_date"),
       "Birth Date:",
-      value = Sys.Date() - 365 * 25,  # Default: 25 years ago
+      value = as.Date("1988-08-08"),  # Default: August 8, 1988
       max = Sys.Date(),
       format = "yyyy-mm-dd",
       width = "100%"
@@ -24,7 +24,7 @@ inputFormUI <- function(id) {
     textInput(
       ns("birth_time"),
       "Birth Time (HH:MM):",
-      value = "12:00",
+      value = "20:00",  # Default: 8 PM
       placeholder = "14:30",
       width = "100%"
     ),
@@ -47,7 +47,7 @@ inputFormUI <- function(id) {
       textInput(
         ns("location_city"),
         "City/Address:",
-        value = "",
+        value = "Berlin, Germany",  # Default: Berlin
         placeholder = "e.g., New York, USA",
         width = "100%"
       )
@@ -60,7 +60,7 @@ inputFormUI <- function(id) {
           numericInput(
             ns("latitude"),
             "Latitude:",
-            value = 40.7128,
+            value = 52.5200,  # Default: Berlin latitude
             min = -90,
             max = 90,
             step = 0.0001,
@@ -71,7 +71,7 @@ inputFormUI <- function(id) {
           numericInput(
             ns("longitude"),
             "Longitude:",
-            value = -74.0060,
+            value = 13.4050,  # Default: Berlin longitude
             min = -180,
             max = 180,
             step = 0.0001,

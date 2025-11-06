@@ -85,6 +85,96 @@ body {
   padding: 1rem 1.25rem;
 }
 
+/* Scrollable chart container */
+.chart-card-body {
+  padding: 0.5rem;
+  max-height: 700px;
+  overflow: hidden;
+}
+
+.chart-scroll-container {
+  max-height: 650px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1rem;
+  border-radius: 8px;
+  background: #FAFAFA;
+
+  /* Custom scrollbar styling */
+  scrollbar-width: thin;
+  scrollbar-color: #4A5899 #E9ECEF;
+}
+
+.chart-scroll-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.chart-scroll-container::-webkit-scrollbar-track {
+  background: #E9ECEF;
+  border-radius: 4px;
+}
+
+.chart-scroll-container::-webkit-scrollbar-thumb {
+  background: #4A5899;
+  border-radius: 4px;
+}
+
+.chart-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: #7C6A8A;
+}
+
+/* Info panel scrollable */
+.info-card-body {
+  max-height: 700px;
+  overflow-y: auto;
+  padding: 1rem;
+
+  /* Custom scrollbar styling */
+  scrollbar-width: thin;
+  scrollbar-color: #4A5899 #E9ECEF;
+}
+
+.info-card-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.info-card-body::-webkit-scrollbar-track {
+  background: #E9ECEF;
+  border-radius: 4px;
+}
+
+.info-card-body::-webkit-scrollbar-thumb {
+  background: #4A5899;
+  border-radius: 4px;
+}
+
+.info-card-body::-webkit-scrollbar-thumb:hover {
+  background: #7C6A8A;
+}
+
+/* Mobile adjustments for scrollable containers */
+@media (max-width: 992px) {
+  .chart-card-body,
+  .info-card-body {
+    max-height: 500px;
+  }
+
+  .chart-scroll-container {
+    max-height: 450px;
+  }
+}
+
+@media (max-width: 576px) {
+  .chart-card-body,
+  .info-card-body {
+    max-height: 400px;
+  }
+
+  .chart-scroll-container {
+    max-height: 350px;
+  }
+}
+
 /* ============================================
    Form Styles
    ============================================ */

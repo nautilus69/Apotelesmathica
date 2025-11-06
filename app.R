@@ -19,7 +19,7 @@ source("R/utils/validation.R")
 source("R/utils/data_helpers.R")
 
 # Define UI
-ui <- page_fillable(
+ui <- page_fluid(
   # Modern, mobile-responsive theme
   theme = bs_theme(
     version = 5,
@@ -51,26 +51,46 @@ ui <- page_fillable(
   ),
 
   # Main layout - responsive grid
-  layout_columns(
-    col_widths = c(12, 12, 12),  # Full width on mobile
-    breakpoint = "md",  # Stack on medium and smaller screens
+  div(
+    class = "container-fluid",
+    fluidRow(
+      # Input Form Column
+      column(
+        width = 4,
+        card(
+          card_header("Birth Information"),
+          card_body(
+            inputFormUI("input_form")
+          )
+        )
+      ),
 
-    # Input Form Card
-    card(
-      card_header("Birth Information"),
-      inputFormUI("input_form")
-    ),
+      # Chart Display Column - with scrollable container
+      column(
+        width = 4,
+        card(
+          card_header("Birth Chart"),
+          card_body(
+            class = "chart-card-body",
+            div(
+              class = "chart-scroll-container",
+              chartDisplayUI("chart_display")
+            )
+          )
+        )
+      ),
 
-    # Chart Display Card
-    card(
-      card_header("Birth Chart"),
-      chartDisplayUI("chart_display")
-    ),
-
-    # Info Panel Card
-    card(
-      card_header("Chart Details"),
-      infoPanelUI("info_panel")
+      # Info Panel Column - with scrollable container
+      column(
+        width = 4,
+        card(
+          card_header("Chart Details"),
+          card_body(
+            class = "info-card-body",
+            infoPanelUI("info_panel")
+          )
+        )
+      )
     )
   ),
 

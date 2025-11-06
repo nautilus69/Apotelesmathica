@@ -5,9 +5,11 @@ A modular Shiny application for calculating and visualizing astrological birth c
 ## 📋 Phase 1 Features
 
 - **Interactive Birth Chart Visualization**: Click on planets and zodiac signs to see detailed information
+- **Scrollable Chart Display**: User-friendly scrollable containers with custom styled scrollbars
 - **Precise Astronomical Calculations**: Uses Swiss Ephemeris for accurate planetary positions
 - **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 - **Modular Architecture**: Clean separation of concerns for easy maintenance and extensibility
+- **Pre-filled Defaults**: Berlin (August 8, 1988, 8:00 PM) as sample birth data
 
 ## 🏗️ Architecture
 
@@ -45,9 +47,30 @@ Apotelesmathica/
 - R >= 4.0.0
 - RStudio (recommended)
 
-### Required R Packages
+### Automatic Setup with renv (Recommended)
 
-Install all required packages:
+The project uses `renv` for automatic package management. Simply run:
+
+```r
+# Clone the repository
+git clone https://github.com/yourusername/Apotelesmathica.git
+cd Apotelesmathica
+
+# Open R or RStudio
+# renv will automatically activate when you open the project
+
+# Install all dependencies from renv.lock
+renv::restore()
+
+# Or run the setup script
+source("setup_renv.R")
+```
+
+This will automatically install all required packages with correct versions.
+
+### Manual Package Installation
+
+If you prefer manual installation:
 
 ```r
 install.packages(c(
@@ -60,7 +83,8 @@ install.packages(c(
   "tidygeocoder",
   "dplyr",
   "glue",
-  "shinyjs"
+  "shinyjs",
+  "lubridate"
 ))
 ```
 

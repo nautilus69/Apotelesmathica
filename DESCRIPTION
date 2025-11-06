@@ -17,7 +17,9 @@ Imports:
     tidygeocoder,
     dplyr,
     glue,
-    shinyjs
+    shinyjs,
+    lubridate
 Suggests:
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    renv
 Encoding: UTF-8

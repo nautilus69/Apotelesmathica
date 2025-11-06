@@ -43,3 +43,12 @@ data/ephemeris/*.eph
 # Environment variables
 .env
 .Renviron
+
+# renv - keep lock file but ignore library
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
