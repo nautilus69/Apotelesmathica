@@ -1,0 +1,23 @@
+Package: Apotelesmathica
+Type: Shiny
+Title: Birth Chart Calculator and Visualizer
+Version: 0.1.0
+Authors@R: person("Author", "Name", email = "author@example.com", role = c("aut", "cre"))
+Description: A modular Shiny application for calculating and visualizing astrological birth charts
+    with interactive features. Provides precise astronomical calculations and responsive design
+    for desktop and mobile devices.
+License: MIT + file LICENSE
+Imports:
+    shiny (>= 1.7.0),
+    bslib (>= 0.5.0),
+    htmltools,
+    jsonlite,
+    swephR,
+    lutz,
+    tidygeocoder,
+    dplyr,
+    glue,
+    shinyjs
+Suggests:
+    testthat (>= 3.0.0)
+Encoding: UTF-8

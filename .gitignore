@@ -1,0 +1,45 @@
+# R files
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+
+# Shiny
+rsconnect/
+.shinyapps/
+
+# Data files
+*.rds
+*.csv
+*.xlsx
+data/*.rds
+data/*.csv
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+
+# Ephemeris data (large files)
+data/ephemeris/*.se1
+data/ephemeris/*.eph
+
+# Temporary files
+*.tmp
+*~
+
+# Package files
+*.tar.gz
+*.zip
+
+# Environment variables
+.env
+.Renviron
