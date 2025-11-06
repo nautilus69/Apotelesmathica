@@ -1,0 +1,364 @@
+/**
+ * Chart Styles
+ * Styles specific to the birth chart SVG visualization
+ */
+
+/* ============================================
+   Chart Container
+   ============================================ */
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.birth-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.birth-chart {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+  .chart-container {
+    padding: 0.5rem;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 576px) {
+  .chart-container {
+    padding: 0.25rem;
+  }
+}
+
+/* ============================================
+   Zodiac Wheel
+   ============================================ */
+
+.zodiac-segment {
+  cursor: pointer;
+  transition: fill 0.2s ease, opacity 0.2s ease;
+}
+
+.zodiac-segment:hover,
+.zodiac-segment.hovered {
+  fill: #E8E8FF !important;
+  stroke: #4A5899;
+  stroke-width: 2;
+}
+
+.zodiac-segment:active {
+  fill: #D0D0FF !important;
+}
+
+.zodiac-symbol {
+  font-size: 20px;
+  fill: #4A5899;
+  font-weight: 600;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Mobile - smaller symbols */
+@media (max-width: 576px) {
+  .zodiac-symbol {
+    font-size: 16px;
+  }
+}
+
+/* ============================================
+   House Lines
+   ============================================ */
+
+.house-line {
+  cursor: pointer;
+  transition: stroke 0.2s ease, stroke-width 0.2s ease;
+}
+
+.house-line:hover,
+.house-line.hovered {
+  stroke: #7C6A8A !important;
+  stroke-width: 3 !important;
+}
+
+.house-number {
+  font-size: 14px;
+  fill: #6C757D;
+  font-weight: 500;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Mobile - smaller house numbers */
+@media (max-width: 576px) {
+  .house-number {
+    font-size: 12px;
+  }
+}
+
+/* ============================================
+   Planets
+   ============================================ */
+
+.planet-group {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.planet-group:hover,
+.planet-group.hovered {
+  transform: scale(1.15);
+}
+
+.planet-group:active {
+  transform: scale(1.05);
+}
+
+.planet-group.selected circle {
+  stroke: #FF6B6B;
+  stroke-width: 3;
+  fill: #FFF5F5;
+}
+
+.planet-group.selected .planet-symbol {
+  fill: #FF6B6B;
+}
+
+.planet-symbol {
+  font-size: 18px;
+  fill: #4A5899;
+  font-weight: 600;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Mobile - larger tap targets */
+@media (max-width: 768px) {
+  .planet-group circle {
+    r: 20;
+  }
+
+  .planet-symbol {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 576px) {
+  .planet-group circle {
+    r: 22;
+  }
+}
+
+/* ============================================
+   Aspect Lines
+   ============================================ */
+
+.aspect-line {
+  cursor: pointer;
+  transition: opacity 0.2s ease, stroke-width 0.2s ease;
+}
+
+.aspect-line:hover,
+.aspect-line.hovered {
+  opacity: 1 !important;
+  stroke-width: 2 !important;
+}
+
+/* Touch devices - make aspect lines more visible */
+@media (hover: none) {
+  .aspect-line {
+    stroke-width: 1.5 !important;
+    opacity: 0.5 !important;
+  }
+}
+
+/* ============================================
+   Interactive States
+   ============================================ */
+
+/* Highlight related elements on hover */
+.planet-group:hover ~ .aspect-line[data-planet1],
+.planet-group:hover ~ .aspect-line[data-planet2] {
+  opacity: 1 !important;
+  stroke-width: 2;
+}
+
+/* Touch feedback */
+@media (hover: none) {
+  .planet-group:active {
+    transform: scale(1.2);
+  }
+
+  .zodiac-segment:active {
+    fill: #D0D0FF !important;
+  }
+}
+
+/* ============================================
+   SVG Text Rendering
+   ============================================ */
+
+text {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Prevent text selection on SVG */
+svg {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* ============================================
+   Loading and Empty States
+   ============================================ */
+
+.chart-container.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.chart-container.empty {
+  min-height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F8F9FA;
+  border-radius: 8px;
+  border: 2px dashed #DEE2E6;
+}
+
+.chart-placeholder {
+  text-align: center;
+  color: #6C757D;
+}
+
+.chart-placeholder i {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.chart-placeholder p {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+/* ============================================
+   Animations
+   ============================================ */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.birth-chart-svg {
+  animation: fadeIn 0.4s ease-out;
+}
+
+/* Pulse animation for selected elements */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.planet-group.selected {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* Disable animations for reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .birth-chart-svg,
+  .planet-group.selected {
+    animation: none;
+  }
+
+  .planet-group,
+  .zodiac-segment,
+  .house-line,
+  .aspect-line {
+    transition: none;
+  }
+}
+
+/* ============================================
+   Print Styles
+   ============================================ */
+
+@media print {
+  .chart-container {
+    max-width: 100%;
+    page-break-inside: avoid;
+  }
+
+  .planet-group:hover,
+  .zodiac-segment:hover {
+    transform: none;
+    fill: inherit;
+  }
+
+  .aspect-line {
+    opacity: 0.4 !important;
+  }
+}
+
+/* ============================================
+   High DPI Display Support
+   ============================================ */
+
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .birth-chart {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+  }
+
+  text {
+    font-weight: 500;
+  }
+}
+
+/* ============================================
+   Dark Mode Support (Future Enhancement)
+   ============================================ */
+
+@media (prefers-color-scheme: dark) {
+  /* Uncomment when implementing dark mode
+  .birth-chart {
+    background: #1a1a1a;
+  }
+
+  .zodiac-segment {
+    fill: #2a2a2a !important;
+    stroke: #4a4a4a;
+  }
+
+  .planet-symbol,
+  .zodiac-symbol,
+  .house-number {
+    fill: #e0e0e0;
+  }
+  */
+}

@@ -1,0 +1,383 @@
+/**
+ * Main Styles
+ * Global styles and responsive design
+ */
+
+/* ============================================
+   Global Styles
+   ============================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  color: #2C3E50;
+  background-color: #FDFBF7;
+  line-height: 1.6;
+}
+
+/* ============================================
+   Header
+   ============================================ */
+
+.app-header {
+  text-align: center;
+  padding: 2rem 1rem;
+  background: linear-gradient(135deg, #4A5899 0%, #7C6A8A 100%);
+  color: white;
+  margin-bottom: 2rem;
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.app-title {
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-family: 'Playfair Display', serif;
+}
+
+.app-subtitle {
+  margin: 0.5rem 0 0 0;
+  font-size: 1.1rem;
+  opacity: 0.95;
+  font-weight: 300;
+}
+
+/* Mobile adjustments for header */
+@media (max-width: 768px) {
+  .app-header {
+    padding: 1.5rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .app-title {
+    font-size: 2rem;
+  }
+
+  .app-subtitle {
+    font-size: 1rem;
+  }
+}
+
+/* ============================================
+   Cards and Layout
+   ============================================ */
+
+.card {
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: 1.5rem;
+  transition: box-shadow 0.3s ease;
+}
+
+.card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.card-header {
+  background: linear-gradient(135deg, #4A5899 0%, #5A689F 100%);
+  color: white;
+  font-weight: 600;
+  border-radius: 12px 12px 0 0;
+  padding: 1rem 1.25rem;
+}
+
+/* ============================================
+   Form Styles
+   ============================================ */
+
+.form-submit-container {
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.form-label {
+  font-weight: 500;
+  color: #2C3E50;
+  margin-bottom: 0.5rem;
+}
+
+.form-control:focus {
+  border-color: #4A5899;
+  box-shadow: 0 0 0 0.2rem rgba(74, 88, 153, 0.25);
+}
+
+/* Radio buttons inline styling */
+.radio-inline {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 1rem;
+}
+
+/* ============================================
+   Info Panel
+   ============================================ */
+
+.info-display {
+  min-height: 200px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.element-info {
+  padding: 1.5rem;
+  border-radius: 8px;
+  background: #F8F9FA;
+  border-left: 4px solid #4A5899;
+}
+
+.element-info.placeholder {
+  text-align: center;
+  color: #6C757D;
+  border-left: none;
+  border: 2px dashed #DEE2E6;
+}
+
+.element-info.active {
+  background: linear-gradient(135deg, #F0F2FF 0%, #F8F9FA 100%);
+  border-left-color: #7C6A8A;
+}
+
+.element-type {
+  font-size: 0.9rem;
+  color: #6C757D;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 0.5rem 0;
+}
+
+.element-position {
+  font-size: 1.1rem;
+  color: #4A5899;
+  font-weight: 600;
+  margin: 0.5rem 0;
+}
+
+.element-description {
+  margin-top: 1rem;
+  line-height: 1.7;
+  color: #495057;
+}
+
+/* ============================================
+   Chart Summary
+   ============================================ */
+
+.chart-summary {
+  padding: 1rem;
+  border-top: 1px solid #DEE2E6;
+}
+
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.summary-table tr {
+  border-bottom: 1px solid #E9ECEF;
+}
+
+.summary-table tr:last-child {
+  border-bottom: none;
+}
+
+.summary-table td {
+  padding: 0.75rem 0.5rem;
+  vertical-align: top;
+}
+
+.summary-table td:first-child {
+  width: 40%;
+  color: #6C757D;
+}
+
+/* ============================================
+   Legend
+   ============================================ */
+
+.chart-legend {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #DEE2E6;
+}
+
+.legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: #F8F9FA;
+  transition: background 0.2s ease;
+}
+
+.legend-item:hover {
+  background: #E9ECEF;
+}
+
+.planet-symbol {
+  font-size: 1.5rem;
+  width: 30px;
+  text-align: center;
+}
+
+.planet-name {
+  font-weight: 500;
+  flex: 1;
+}
+
+.planet-position {
+  font-size: 0.85rem;
+  color: #6C757D;
+}
+
+/* Mobile adjustments for legend */
+@media (max-width: 768px) {
+  .legend-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================
+   Footer
+   ============================================ */
+
+.app-footer {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: #6C757D;
+  font-size: 0.9rem;
+  border-top: 1px solid #DEE2E6;
+  margin-top: 3rem;
+}
+
+/* ============================================
+   Tooltips
+   ============================================ */
+
+.chart-tooltip {
+  position: absolute;
+  background: rgba(44, 62, 80, 0.95);
+  color: white;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  pointer-events: none;
+  z-index: 1000;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* ============================================
+   Loading States
+   ============================================ */
+
+.chart-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  z-index: 10;
+}
+
+.chart-loading p {
+  margin-top: 1rem;
+  color: #4A5899;
+  font-weight: 500;
+}
+
+/* ============================================
+   Responsive Breakpoints
+   ============================================ */
+
+/* Tablets and below */
+@media (max-width: 992px) {
+  .card-header {
+    padding: 0.875rem 1rem;
+    font-size: 1rem;
+  }
+
+  .card-body {
+    padding: 1rem;
+  }
+}
+
+/* Mobile devices */
+@media (max-width: 576px) {
+  body {
+    font-size: 0.95rem;
+  }
+
+  .app-header {
+    border-radius: 0;
+    margin-bottom: 1rem;
+  }
+
+  .card {
+    border-radius: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .card-header {
+    border-radius: 8px 8px 0 0;
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+  }
+
+  .info-display {
+    min-height: 150px;
+    padding: 0.75rem;
+  }
+
+  .element-info {
+    padding: 1rem;
+  }
+
+  .summary-table td {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* ============================================
+   Accessibility
+   ============================================ */
+
+/* Focus styles for keyboard navigation */
+button:focus,
+input:focus,
+select:focus {
+  outline: 2px solid #4A5899;
+  outline-offset: 2px;
+}
+
+/* Reduced motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .card {
+    border: 2px solid #2C3E50;
+  }
+
+  .element-info {
+    border-width: 3px;
+  }
+}
