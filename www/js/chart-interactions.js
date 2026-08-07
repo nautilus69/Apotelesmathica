@@ -1,216 +1,187 @@
 /**
  * Chart Interactions
- * Handles click events and tooltips for birth chart elements
+ * Handles click events and tooltips for birth chart elements.
+ *
+ * All handlers are DELEGATED (bound once on the document) so they keep
+ * working when the SVG is re-rendered by Shiny — direct binding on
+ * 'shiny:value' fires before the new DOM is inserted and silently
+ * attaches to nothing.
  */
 
-// Wait for Shiny to be ready
 $(document).on('shiny:connected', function() {
-  console.log('Shiny connected - initializing chart interactions');
+  console.log('Shiny connected - chart interactions ready');
 });
 
-// Initialize interactions when chart is rendered
-$(document).on('shiny:value', function(event) {
-  if (event.name.includes('chart_svg')) {
-    initializeChartInteractions();
+/* ============================================
+   Tooltip (single instance, single tracker)
+   ============================================ */
+
+function getTooltip() {
+  let $tooltip = $('#chart-tooltip');
+  if ($tooltip.length === 0) {
+    $tooltip = $('<div id="chart-tooltip" class="chart-tooltip" role="tooltip"></div>');
+    $('body').append($tooltip);
+  }
+  return $tooltip;
+}
+
+function showTooltipText(text, event) {
+  const $tooltip = getTooltip();
+  $tooltip.text(text).addClass('visible');
+  if (event) positionTooltip(event.pageX, event.pageY);
+}
+
+function positionTooltip(pageX, pageY) {
+  const $tooltip = getTooltip();
+  // Keep the tooltip inside the viewport
+  const pad = 15;
+  let left = pageX + pad;
+  let top = pageY + pad;
+  const w = $tooltip.outerWidth();
+  const h = $tooltip.outerHeight();
+  if (left + w > $(window).scrollLeft() + $(window).width()) left = pageX - w - pad;
+  if (top + h > $(window).scrollTop() + $(window).height()) top = pageY - h - pad;
+  $tooltip.css({ left: left + 'px', top: top + 'px' });
+}
+
+function hideTooltip() {
+  $('#chart-tooltip').removeClass('visible');
+}
+
+// One global tracker instead of stacking a new mousemove handler per hover
+$(document).on('mousemove', function(e) {
+  if ($('#chart-tooltip').hasClass('visible')) {
+    positionTooltip(e.pageX, e.pageY);
   }
 });
 
-/**
- * Initialize all chart interactions
- */
-function initializeChartInteractions() {
-  // Add click handlers to planets
-  $('.planet-group').on('click', function(e) {
-    e.stopPropagation();
-    handlePlanetClick($(this));
-  });
+/* ============================================
+   Planets
+   ============================================ */
 
-  // Add hover effects to planets
-  $('.planet-group').on('mouseenter', function() {
-    $(this).addClass('hovered');
-    showTooltip($(this));
-  }).on('mouseleave', function() {
-    $(this).removeClass('hovered');
-    hideTooltip();
-  });
+$(document).on('click', '.planet-group', function(e) {
+  e.stopPropagation();
+  handlePlanetClick($(this));
+});
 
-  // Add click handlers to zodiac segments
-  $('.zodiac-segment').on('click', function(e) {
-    e.stopPropagation();
-    handleZodiacClick($(this));
-  });
+$(document).on('mouseenter', '.planet-group', function(e) {
+  const $el = $(this);
+  $el.addClass('hovered');
+  highlightRelatedAspects($el.data('planet'), true);
 
-  // Add hover to zodiac segments
-  $('.zodiac-segment').on('mouseenter', function() {
-    $(this).addClass('hovered');
-    showZodiacTooltip($(this));
-  }).on('mouseleave', function() {
-    $(this).removeClass('hovered');
-    hideTooltip();
-  });
+  const tooltipText = `${$el.data('planet')}: ${Number($el.data('longitude')).toFixed(1)}° ${$el.data('sign')}`;
+  showTooltipText(tooltipText, e);
+}).on('mouseleave', '.planet-group', function() {
+  $(this).removeClass('hovered');
+  highlightRelatedAspects($(this).data('planet'), false);
+  hideTooltip();
+});
 
-  // Add hover to aspect lines
-  $('.aspect-line').on('mouseenter', function() {
-    $(this).addClass('hovered');
-    showAspectTooltip($(this));
-  }).on('mouseleave', function() {
-    $(this).removeClass('hovered');
-    hideTooltip();
-  });
-
-  // Add hover to house lines
-  $('.house-line').on('mouseenter', function() {
-    $(this).addClass('hovered');
-  }).on('mouseleave', function() {
-    $(this).removeClass('hovered');
-  });
-
-  console.log('Chart interactions initialized');
-}
-
-/**
- * Handle planet click
- */
 function handlePlanetClick($element) {
-  // Remove previous selection
   $('.planet-group').removeClass('selected');
-
-  // Mark as selected
   $element.addClass('selected');
 
-  // Get planet data
   const planetName = $element.data('planet');
-  const longitude = $element.data('longitude');
+  const longitude = Number($element.data('longitude'));
   const sign = $element.data('sign');
 
-  // Get planet description
-  const description = getPlanetDescription(planetName);
-
-  // Send to Shiny
   if (typeof Shiny !== 'undefined') {
     Shiny.setInputValue('info_panel-element_clicked', {
       name: planetName,
       type: 'Planet',
       details: `${longitude.toFixed(2)}° in ${sign}`,
-      description: description,
-      timestamp: new Date().getTime()
-    });
+      description: getPlanetDescription(planetName)
+    }, { priority: 'event' });
   }
-
-  console.log('Planet clicked:', planetName);
 }
 
 /**
- * Handle zodiac segment click
+ * Highlight aspect lines connected to a planet
  */
+function highlightRelatedAspects(planetName, on) {
+  $('.aspect-line').each(function() {
+    const $line = $(this);
+    if ($line.data('planet1') === planetName || $line.data('planet2') === planetName) {
+      $line.toggleClass('related', on);
+    }
+  });
+}
+
+/* ============================================
+   Zodiac segments
+   ============================================ */
+
+$(document).on('click', '.zodiac-segment', function(e) {
+  e.stopPropagation();
+  handleZodiacClick($(this));
+});
+
+$(document).on('mouseenter', '.zodiac-segment', function(e) {
+  $(this).addClass('hovered');
+  const sign = $(this).data('sign');
+  showTooltipText(`${getZodiacSymbol(sign)} ${sign}`, e);
+}).on('mouseleave', '.zodiac-segment', function() {
+  $(this).removeClass('hovered');
+  hideTooltip();
+});
+
 function handleZodiacClick($element) {
   const sign = $element.data('sign');
 
-  // Get sign description
-  const description = getSignDescription(sign);
-
-  // Send to Shiny
   if (typeof Shiny !== 'undefined') {
     Shiny.setInputValue('info_panel-element_clicked', {
       name: sign,
       type: 'Zodiac Sign',
       details: getSignElement(sign),
-      description: description,
-      timestamp: new Date().getTime()
-    });
+      description: getSignDescription(sign)
+    }, { priority: 'event' });
   }
-
-  console.log('Zodiac clicked:', sign);
 }
 
-/**
- * Show tooltip for planet
- */
-function showTooltip($element) {
-  const planetName = $element.data('planet');
-  const longitude = $element.data('longitude');
-  const sign = $element.data('sign');
+/* ============================================
+   Aspect lines & house lines
+   ============================================ */
 
-  const tooltipText = `${planetName}: ${longitude.toFixed(1)}° ${sign}`;
+$(document).on('mouseenter', '.aspect-line', function(e) {
+  $(this).addClass('hovered');
+  const aspect = $(this).data('aspect');
+  const p1 = $(this).data('planet1');
+  const p2 = $(this).data('planet2');
+  const label = p1 && p2
+    ? `${p1} ${capitalizeFirst(aspect)} ${p2}`
+    : capitalizeFirst(aspect);
+  showTooltipText(label, e);
+}).on('mouseleave', '.aspect-line', function() {
+  $(this).removeClass('hovered');
+  hideTooltip();
+});
 
-  // Create or update tooltip
-  let $tooltip = $('#chart-tooltip');
-  if ($tooltip.length === 0) {
-    $tooltip = $('<div id="chart-tooltip" class="chart-tooltip"></div>');
-    $('body').append($tooltip);
-  }
+$(document).on('mouseenter', '.house-line', function() {
+  $(this).addClass('hovered');
+}).on('mouseleave', '.house-line', function() {
+  $(this).removeClass('hovered');
+});
 
-  $tooltip.text(tooltipText).show();
+/* ============================================
+   Touch support (delegated)
+   ============================================ */
 
-  // Position tooltip near cursor
-  $(document).on('mousemove.tooltip', function(e) {
-    $tooltip.css({
-      left: e.pageX + 15 + 'px',
-      top: e.pageY + 15 + 'px'
-    });
+if ('ontouchstart' in window) {
+  $(document).on('touchstart', '.planet-group', function(e) {
+    e.preventDefault();
+    handlePlanetClick($(this));
+  });
+
+  $(document).on('touchstart', '.zodiac-segment', function(e) {
+    e.preventDefault();
+    handleZodiacClick($(this));
   });
 }
 
-/**
- * Show tooltip for zodiac sign
- */
-function showZodiacTooltip($element) {
-  const sign = $element.data('sign');
-  const symbol = getZodiacSymbol(sign);
+/* ============================================
+   Descriptions and symbols
+   ============================================ */
 
-  const tooltipText = `${symbol} ${sign}`;
-
-  let $tooltip = $('#chart-tooltip');
-  if ($tooltip.length === 0) {
-    $tooltip = $('<div id="chart-tooltip" class="chart-tooltip"></div>');
-    $('body').append($tooltip);
-  }
-
-  $tooltip.html(tooltipText).show();
-
-  $(document).on('mousemove.tooltip', function(e) {
-    $tooltip.css({
-      left: e.pageX + 15 + 'px',
-      top: e.pageY + 15 + 'px'
-    });
-  });
-}
-
-/**
- * Show tooltip for aspect
- */
-function showAspectTooltip($element) {
-  const aspect = $element.data('aspect');
-
-  const tooltipText = capitalizeFirst(aspect);
-
-  let $tooltip = $('#chart-tooltip');
-  if ($tooltip.length === 0) {
-    $tooltip = $('<div id="chart-tooltip" class="chart-tooltip"></div>');
-    $('body').append($tooltip);
-  }
-
-  $tooltip.text(tooltipText).show();
-
-  $(document).on('mousemove.tooltip', function(e) {
-    $tooltip.css({
-      left: e.pageX + 15 + 'px',
-      top: e.pageY + 15 + 'px'
-    });
-  });
-}
-
-/**
- * Hide tooltip
- */
-function hideTooltip() {
-  $('#chart-tooltip').hide();
-  $(document).off('mousemove.tooltip');
-}
-
-/**
- * Get planet description
- */
 function getPlanetDescription(planet) {
   const descriptions = {
     'Sun': 'The Sun represents your core identity, ego, and life force.',
@@ -222,15 +193,15 @@ function getPlanetDescription(planet) {
     'Saturn': 'Saturn represents structure, discipline, and responsibility.',
     'Uranus': 'Uranus represents innovation, change, and rebellion.',
     'Neptune': 'Neptune represents dreams, spirituality, and imagination.',
-    'Pluto': 'Pluto represents transformation, power, and regeneration.'
+    'Pluto': 'Pluto represents transformation, power, and regeneration.',
+    'North Node': 'The North Node represents your karmic path and soul\'s direction of growth.',
+    'Lilith': 'Lilith (the Black Moon) represents your raw instincts, repressed desires, and untamed nature.',
+    'Chiron': 'Chiron represents the wounded healer, your deepest wound and greatest gift.'
   };
 
   return descriptions[planet] || 'No description available.';
 }
 
-/**
- * Get sign description
- */
 function getSignDescription(sign) {
   const descriptions = {
     'Aries': 'Aries is the first sign of the zodiac, representing initiative, courage, and leadership.',
@@ -250,9 +221,6 @@ function getSignDescription(sign) {
   return descriptions[sign] || 'No description available.';
 }
 
-/**
- * Get sign element
- */
 function getSignElement(sign) {
   const elements = {
     'Aries': 'Fire sign, ruled by Mars',
@@ -272,9 +240,6 @@ function getSignElement(sign) {
   return elements[sign] || '';
 }
 
-/**
- * Get zodiac symbol
- */
 function getZodiacSymbol(sign) {
   const symbols = {
     'Aries': '♈',
@@ -294,22 +259,6 @@ function getZodiacSymbol(sign) {
   return symbols[sign] || '';
 }
 
-/**
- * Capitalize first letter
- */
 function capitalizeFirst(str) {
   return str.charAt(0).toUpperCase() + str.slice(1);
-}
-
-// Touch event support for mobile
-if ('ontouchstart' in window) {
-  $(document).on('touchstart', '.planet-group', function(e) {
-    e.preventDefault();
-    handlePlanetClick($(this));
-  });
-
-  $(document).on('touchstart', '.zodiac-segment', function(e) {
-    e.preventDefault();
-    handleZodiacClick($(this));
-  });
 }

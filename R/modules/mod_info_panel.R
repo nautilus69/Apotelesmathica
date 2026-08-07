@@ -1,5 +1,6 @@
 # Info Panel Module
 # Displays detailed information about selected planets and constellations
+# (requires R/utils/interpretations.R, sourced by app.R)
 
 #' Info Panel UI
 #'
@@ -50,6 +51,54 @@ infoPanelServer <- function(id, birth_data) {
       # If something is selected, show its details
       if (!is.null(selected_element())) {
         element_data <- selected_element()
+        calc_data <- birth_data()$calculations
+
+        # Enrich planet clicks with in-sign and in-house interpretations
+        interpretation_ui <- NULL
+
+        if (identical(element_data$type, "Planet")) {
+          planets <- calc_data$planets
+          planet_row <- planets[planets$name == element_data$name, ]
+
+          if (nrow(planet_row) == 1) {
+            planet_sign <- get_zodiac_sign(planet_row$longitude)
+            planet_house <- get_house_position(planet_row$longitude,
+                                               calc_data$houses$cusp)
+
+            interpretation_ui <- tagList(
+              div(
+                class = "interpretation-section",
+                h5(sprintf("%s in %s", element_data$name, planet_sign)),
+                p(class = "interpretation-text",
+                  get_planet_in_sign_interpretation(element_data$name,
+                                                    planet_sign))
+              ),
+              div(
+                class = "interpretation-section",
+                h5(sprintf("%s in House %d", element_data$name, planet_house)),
+                p(class = "interpretation-text",
+                  get_planet_in_house_interpretation(element_data$name,
+                                                     planet_house))
+              )
+            )
+          }
+        }
+
+        # When a zodiac sign is clicked, add the rising interpretation
+        # if that sign sits on the Ascendant
+        if (identical(element_data$type, "Zodiac Sign")) {
+          ascendant <- calc_data$houses$ascendant %||% calc_data$houses$cusp[1]
+          rising_sign <- get_zodiac_sign(ascendant)
+
+          if (identical(element_data$name, rising_sign)) {
+            interpretation_ui <- div(
+              class = "interpretation-section",
+              h5(sprintf("%s Rising", rising_sign)),
+              p(class = "interpretation-text",
+                get_rising_sign_interpretation(rising_sign))
+            )
+          }
+        }
 
         return(div(
           class = "element-info active",
@@ -57,7 +106,8 @@ infoPanelServer <- function(id, birth_data) {
           p(class = "element-type", element_data$type),
           p(class = "element-position", element_data$details),
           hr(),
-          p(class = "element-description", element_data$description)
+          p(class = "element-description", element_data$description),
+          interpretation_ui
         ))
       }
 

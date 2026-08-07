@@ -10,6 +10,7 @@ library(shinyjs)
 source("R/modules/mod_input_form.R")
 source("R/modules/mod_chart_display.R")
 source("R/modules/mod_info_panel.R")
+source("R/calculations/ephemeris.R")
 source("R/calculations/astronomical_calc.R")
 source("R/calculations/house_system.R")
 source("R/calculations/coordinates.R")
@@ -17,9 +18,10 @@ source("R/visualization/chart_generator.R")
 source("R/visualization/svg_builder.R")
 source("R/utils/validation.R")
 source("R/utils/data_helpers.R")
+source("R/utils/interpretations.R")
 
 # Define UI
-ui <- page_fillable(
+ui <- page_fluid(
   # Modern, mobile-responsive theme
   theme = bs_theme(
     version = 5,
@@ -40,6 +42,7 @@ ui <- page_fillable(
     tags$link(rel = "stylesheet", href = "css/main.css"),
     tags$link(rel = "stylesheet", href = "css/chart.css"),
     tags$script(src = "js/chart-interactions.js"),
+    tags$script(src = "js/chart-export.js"),
     tags$meta(name = "viewport", content = "width=device-width, initial-scale=1.0")
   ),
 
@@ -50,10 +53,10 @@ ui <- page_fillable(
     p("Precise Birth Chart Calculator", class = "app-subtitle")
   ),
 
-  # Main layout - responsive grid
+  # Main layout - responsive grid: stacked on small screens,
+  # form (4) + chart (8) side by side with details below on large screens
   layout_columns(
-    col_widths = c(12, 12, 12),  # Full width on mobile
-    breakpoint = "md",  # Stack on medium and smaller screens
+    col_widths = breakpoints(sm = 12, lg = c(4, 8, 12)),
 
     # Input Form Card
     card(
@@ -77,7 +80,7 @@ ui <- page_fillable(
   # Footer
   div(
     class = "app-footer",
-    p("Powered by Swiss Ephemeris | Phase 1: Interactive Birth Chart")
+    p("✨ Apotelesmathica — Interactive Birth Chart")
   )
 )
 
@@ -107,7 +110,8 @@ server <- function(input, output, session) {
       time = form_result()$time,
       latitude = coords$lat,
       longitude = coords$lon,
-      timezone = coords$timezone
+      timezone = coords$timezone,
+      house_system = form_result()$house_system %||% "P"
     )
 
     # Store complete birth data

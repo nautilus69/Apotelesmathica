@@ -175,9 +175,18 @@ build_aspect_lines <- function(center, radius, planets, aspects) {
     color <- get_aspect_color(aspect$aspect)
     opacity <- max(0.2, 1 - aspect$orb / 8)  # Fade based on orb
 
+    # Minor aspects render dashed and thinner; majors unchanged
+    # (aspects without a major column are treated as major)
+    is_major <- if (!is.null(aspect$major)) isTRUE(aspect$major) else TRUE
+    stroke_attrs <- if (is_major) {
+      'stroke-width="1"'
+    } else {
+      'stroke-width="0.75" stroke-dasharray="4,3"'
+    }
+
     svg_parts <- c(svg_parts,
-      sprintf('<line x1="%f" y1="%f" x2="%f" y2="%f" stroke="%s" stroke-width="1" opacity="%f" class="aspect-line" data-aspect="%s"/>',
-              x1, y1, x2, y2, color, opacity, aspect$aspect)
+      sprintf('<line x1="%f" y1="%f" x2="%f" y2="%f" stroke="%s" %s opacity="%f" class="aspect-line" data-aspect="%s" data-planet1="%s" data-planet2="%s"/>',
+              x1, y1, x2, y2, color, stroke_attrs, opacity, aspect$aspect, aspect$planet1, aspect$planet2)
     )
   }
 
@@ -204,10 +213,11 @@ build_planets <- function(center, radius, planets) {
     x <- center + radius * cos(angle)
     y <- center + radius * sin(angle)
 
-    # Create clickable group
+    # Create clickable group (sign derived from longitude; planets may not carry a sign column)
+    planet_sign <- if (!is.null(planet$sign)) planet$sign else get_zodiac_sign(planet$longitude)
     svg_parts <- c(svg_parts,
       sprintf('<g class="planet-group" data-planet="%s" data-longitude="%.2f" data-sign="%s">',
-              planet$name, planet$longitude, planet$sign)
+              planet$name, planet$longitude, planet_sign)
     )
 
     # Background circle for better visibility

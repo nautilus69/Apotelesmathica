@@ -1,7 +1,11 @@
 # House System Calculations
-# Calculates astrological houses using various house systems
+# Calculates astrological houses using the pure-R ephemeris.
 
 #' Calculate houses for birth chart
+#'
+#' Supported systems: "P" Placidus (default; falls back to Porphyry at
+#' extreme latitudes), "O" Porphyrius, "E" Equal (from Ascendant),
+#' "W" Whole Sign. Unsupported codes fall back to Placidus.
 #'
 #' @param jd Julian Day
 #' @param latitude Geographic latitude
@@ -11,62 +15,47 @@
 #' @return List with house cusps and angles
 calculate_houses_system <- function(jd, latitude, longitude, house_system = "P") {
 
-  # House system codes for swephR:
-  # "P" = Placidus (most common)
-  # "K" = Koch
-  # "O" = Porphyrius
-  # "R" = Regiomontanus
-  # "C" = Campanus
-  # "E" = Equal (from Ascendant)
-  # "W" = Whole Sign
+  base <- compute_placidus_houses(jd, latitude, longitude)
+  cusps <- base$cusps
 
-  # This would use swephR::swe_houses in production
-  # For now, create placeholder calculation
-
-  houses <- calculate_houses_placeholder(jd, latitude, longitude, house_system)
+  if (house_system == "E") {
+    # Equal houses from the Ascendant
+    cusps <- (base$ascendant + (0:11) * 30) %% 360
+  } else if (house_system == "W") {
+    # Whole Sign: house 1 spans the entire rising sign
+    start <- floor(base$ascendant / 30) * 30
+    cusps <- (start + (0:11) * 30) %% 360
+  } else if (house_system == "O") {
+    # Porphyry: trisect the ecliptic arcs between the angles
+    asc <- base$ascendant
+    ic <- (base$mc + 180) %% 360
+    dsc <- (asc + 180) %% 360
+    arc1 <- (ic - asc) %% 360
+    arc4 <- (asc - base$mc) %% 360
+    cusps <- numeric(12)
+    cusps[1] <- asc
+    cusps[2] <- (asc + arc1 / 3) %% 360
+    cusps[3] <- (asc + 2 * arc1 / 3) %% 360
+    cusps[4] <- ic
+    cusps[10] <- base$mc
+    cusps[11] <- (base$mc + arc4 / 3) %% 360
+    cusps[12] <- (base$mc + 2 * arc4 / 3) %% 360
+    cusps[5:9] <- (cusps[c(11, 12, 1, 2, 3)] + 180) %% 360
+    cusps[7] <- dsc
+  } else if (house_system != "P") {
+    warning("House system '", house_system, "' not supported; using Placidus.")
+    house_system <- "P"
+  }
 
   return(list(
-    cusp = houses$cusps,
-    ascendant = houses$ascendant,
-    mc = houses$mc,
-    armc = houses$armc,
-    vertex = houses$vertex,
-    equatorial_ascendant = houses$equatorial_asc,
+    cusp = cusps,
+    ascendant = base$ascendant,
+    mc = base$mc,
+    armc = base$armc,
+    vertex = base$vertex,
+    equatorial_ascendant = base$equatorial_ascendant,
     system = house_system
   ))
-}
-
-#' Placeholder for house calculation
-#' Will be replaced with actual swephR calls
-#'
-#' @param jd Julian Day
-#' @param latitude Geographic latitude
-#' @param longitude Geographic longitude
-#' @param house_system House system code
-#'
-#' @return List with house cusps and angles
-calculate_houses_placeholder <- function(jd, latitude, longitude, house_system = "P") {
-  # This generates reasonable placeholder data
-  # In production, this will use: swephR::swe_houses(jd, latitude, longitude, house_system)
-
-  set.seed(floor(jd + latitude + longitude))
-
-  # Generate 12 house cusps (evenly distributed for placeholder)
-  base_cusp <- runif(1, 0, 30)
-  cusps <- sapply(0:11, function(i) (base_cusp + i * 30) %% 360)
-
-  # Key angles
-  ascendant <- cusps[1]  # 1st house cusp
-  mc <- cusps[10]        # 10th house cusp (Midheaven)
-
-  list(
-    cusps = cusps,
-    ascendant = ascendant,
-    mc = mc,
-    armc = (mc + 90) %% 360,  # ARMC (Right Ascension of MC)
-    vertex = (ascendant + 180) %% 360,
-    equatorial_asc = ascendant
-  )
 }
 
 #' Get house position for a given longitude
