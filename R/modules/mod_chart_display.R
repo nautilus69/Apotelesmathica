@@ -10,6 +10,27 @@ chartDisplayUI <- function(id) {
   ns <- NS(id)
 
   tagList(
+    # Overlay controls (biwheel: natal + transits or secondary progressions)
+    div(
+      class = "chart-overlay-controls",
+      selectInput(
+        ns("overlay_mode"),
+        "Overlay:",
+        choices = c("None" = "none", "Transits" = "transits",
+                    "Progressions" = "progressions"),
+        selected = "none",
+        width = "auto"
+      ),
+      conditionalPanel(
+        condition = sprintf("input['%s'] != 'none'", ns("overlay_mode")),
+        dateInput(
+          ns("overlay_date"),
+          "Overlay Date:",
+          value = Sys.Date()
+        )
+      )
+    ),
+
     # Chart container - responsive and centered
     div(
       class = "chart-container",
@@ -43,6 +64,29 @@ chartDisplayUI <- function(id) {
   )
 }
 
+#' Compute the Julian Day for an overlay chart
+#'
+#' Dedicated mode dispatch so each overlay mode only needs a switch
+#' branch here: transits use the real sky at the overlay date, while
+#' secondary progressions ("progressions") derive their jd from the
+#' natal jd via the day-for-a-year convention
+#' (see `calculate_progressed_jd()`).
+#'
+#' @param mode Overlay mode ("none", "transits", "progressions", ...)
+#' @param overlay_date Date selected for the overlay
+#' @param natal_jd Julian Day of the natal chart (used by progression-style
+#'   modes; unused for transits)
+#'
+#' @return Julian Day (UT) for the overlay chart, or NULL when the mode
+#'   has no overlay
+get_overlay_jd <- function(mode, overlay_date, natal_jd) {
+  switch(mode,
+    transits = calculate_julian_day(overlay_date, "12:00", "UTC"),
+    progressions = calculate_progressed_jd(natal_jd, overlay_date),
+    NULL
+  )
+}
+
 #' Chart Display Server
 #'
 #' @param id Module namespace ID
@@ -69,12 +113,29 @@ chartDisplayServer <- function(id, birth_data) {
 
       chart_data <- birth_data()$calculations
 
+      # Overlay (biwheel) data: outer planets + cross aspects vs natal
+      mode <- input$overlay_mode %||% "none"
+      outer_planets <- NULL
+      cross_aspects <- NULL
+      if (mode != "none" && !is.null(input$overlay_date)) {
+        overlay_jd <- get_overlay_jd(mode, input$overlay_date,
+                                     chart_data$julian_day)
+        if (!is.null(overlay_jd)) {
+          outer_planets <- calculate_planets(overlay_jd)
+          cross_aspects <- calculate_cross_aspects(chart_data$planets,
+                                                   outer_planets)
+        }
+      }
+
       # Generate SVG using chart builder
       svg_content <- build_chart_svg(
         planets = chart_data$planets,
         houses = chart_data$houses,
         aspects = chart_data$aspects,
-        size = 600  # Will be scaled via CSS
+        size = 600,  # Will be scaled via CSS
+        outer_planets = outer_planets,
+        cross_aspects = cross_aspects,
+        outer_label = if (mode == "progressions") "Progressed" else "Transit"
       )
 
       # Return SVG wrapped in div

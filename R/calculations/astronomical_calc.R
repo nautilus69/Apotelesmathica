@@ -84,6 +84,30 @@ calculate_julian_day <- function(date, time, timezone = NULL) {
   jdn - 0.5 + hour_decimal / 24
 }
 
+#' Calculate the progressed Julian Day for secondary progressions
+#'
+#' Secondary progressions use the classic "day-for-a-year" convention:
+#' each mean solar year (365.2425 days, the Gregorian mean year) elapsed
+#' after birth corresponds to one day of real planetary motion after the
+#' natal moment. The target date is anchored at 12:00 UTC, so
+#'
+#'   progressed_jd = natal_jd +
+#'     (jd(target_date at 12:00 UTC) - natal_jd) / 365.2425
+#'
+#' e.g. a target 30 years after birth yields a progressed chart roughly
+#' 30 days after the natal chart.
+#'
+#' @param natal_jd Julian Day (UT) of the natal chart
+#' @param target_date Date the progressed chart should describe
+#'
+#' @return Julian Day (UT) of the progressed chart
+calculate_progressed_jd <- function(natal_jd, target_date) {
+
+  target_jd <- calculate_julian_day(target_date, "12:00", "UTC")
+
+  natal_jd + (target_jd - natal_jd) / 365.2425
+}
+
 #' Calculate positions of all planets
 #'
 #' @param jd Julian Day (UT)
@@ -121,24 +145,19 @@ calculate_planets <- function(jd) {
   do.call(rbind, results)
 }
 
-#' Calculate aspects between planets
+#' Aspect definitions shared by the aspect calculators
 #'
-#' Uses per-aspect orbs: major aspects (conjunction, opposition, trine,
-#' square, sextile) get the wide `orb_tolerance` (default 8 degrees), while
-#' minor aspects (quincunx, semisextile, semisquare, sesquiquadrate,
-#' quintile, septile) use tight aspect-specific orbs. Passing a value other
-#' than 8 for `orb_tolerance` scales all orbs proportionally
-#' (orb_tolerance / 8), so it keeps working as a global tightness control.
-#' Each planet pair reports at most one aspect: the candidate with the
-#' smallest orb that falls within its allowed orb.
+#' Single source of truth for the per-aspect orb table used by both
+#' `calculate_aspects()` (within one chart) and `calculate_cross_aspects()`
+#' (between two charts). Major aspects get the wide `orb_tolerance` orb;
+#' minor aspects use tight aspect-specific orbs that scale proportionally
+#' with `orb_tolerance / 8`.
 #'
-#' @param planets Data frame of planet positions
 #' @param orb_tolerance Orb for major aspects in degrees (default: 8);
 #'   also acts as a proportional multiplier for the minor-aspect orbs
 #'
-#' @return Data frame of aspects with columns planet1, planet2, aspect,
-#'   angle, orb, and major (logical)
-calculate_aspects <- function(planets, orb_tolerance = 8) {
+#' @return Data frame with columns aspect, angle, max_orb, and major
+get_aspect_definitions <- function(orb_tolerance = 8) {
 
   # Aspect definitions: exact angle, allowed orb, and major/minor flag
   aspect_defs <- data.frame(
@@ -160,6 +179,30 @@ calculate_aspects <- function(planets, orb_tolerance = 8) {
   # orb_tolerance keeps working as a global tightness control:
   # majors use it directly, minors scale proportionally
   aspect_defs$max_orb <- aspect_defs$max_orb * (orb_tolerance / 8)
+
+  aspect_defs
+}
+
+#' Calculate aspects between planets
+#'
+#' Uses per-aspect orbs: major aspects (conjunction, opposition, trine,
+#' square, sextile) get the wide `orb_tolerance` (default 8 degrees), while
+#' minor aspects (quincunx, semisextile, semisquare, sesquiquadrate,
+#' quintile, septile) use tight aspect-specific orbs. Passing a value other
+#' than 8 for `orb_tolerance` scales all orbs proportionally
+#' (orb_tolerance / 8), so it keeps working as a global tightness control.
+#' Each planet pair reports at most one aspect: the candidate with the
+#' smallest orb that falls within its allowed orb.
+#'
+#' @param planets Data frame of planet positions
+#' @param orb_tolerance Orb for major aspects in degrees (default: 8);
+#'   also acts as a proportional multiplier for the minor-aspect orbs
+#'
+#' @return Data frame of aspects with columns planet1, planet2, aspect,
+#'   angle, orb, and major (logical)
+calculate_aspects <- function(planets, orb_tolerance = 8) {
+
+  aspect_defs <- get_aspect_definitions(orb_tolerance)
 
   aspects <- data.frame(
     planet1 = character(),
@@ -190,6 +233,70 @@ calculate_aspects <- function(planets, orb_tolerance = 8) {
         aspects <- rbind(aspects, data.frame(
           planet1 = planets$name[i],
           planet2 = planets$name[j],
+          aspect = aspect_defs$aspect[best],
+          angle = angle_diff,
+          orb = orbs[best],
+          major = aspect_defs$major[best],
+          stringsAsFactors = FALSE
+        ))
+      }
+    }
+  }
+
+  return(aspects)
+}
+
+#' Calculate cross aspects between two charts
+#'
+#' Detects aspects BETWEEN two sets of planets (e.g. natal vs transits):
+#' every pair of one planet from chart A and one from chart B is checked,
+#' including same-body pairs such as transit Saturn vs natal Saturn.
+#' Reuses the shared per-aspect orb table from `get_aspect_definitions()`,
+#' so orbs and the major/minor split behave exactly like
+#' `calculate_aspects()`. Each A/B pair reports at most one aspect: the
+#' candidate with the smallest orb that falls within its allowed orb.
+#'
+#' @param planets_a Data frame of planet positions for chart A (natal)
+#' @param planets_b Data frame of planet positions for chart B (outer,
+#'   e.g. transits)
+#' @param orb_tolerance Orb for major aspects in degrees (default: 8);
+#'   also acts as a proportional multiplier for the minor-aspect orbs
+#'
+#' @return Data frame of aspects with columns planet1 (chart A/natal),
+#'   planet2 (chart B/outer), aspect, angle, orb, and major (logical)
+calculate_cross_aspects <- function(planets_a, planets_b, orb_tolerance = 8) {
+
+  aspect_defs <- get_aspect_definitions(orb_tolerance)
+
+  aspects <- data.frame(
+    planet1 = character(),
+    planet2 = character(),
+    aspect = character(),
+    angle = numeric(),
+    orb = numeric(),
+    major = logical(),
+    stringsAsFactors = FALSE
+  )
+
+  # Check all A x B pairs (including same-body pairs across the two charts)
+  for (i in seq_len(nrow(planets_a))) {
+    for (j in seq_len(nrow(planets_b))) {
+
+      # Calculate angular difference
+      angle_diff <- abs(planets_a$longitude[i] - planets_b$longitude[j])
+      if (angle_diff > 180) angle_diff <- 360 - angle_diff
+
+      # Orb from each aspect's exact angle; keep only in-orb candidates
+      orbs <- abs(angle_diff - aspect_defs$angle)
+      in_orb <- which(orbs <= aspect_defs$max_orb)
+
+      if (length(in_orb) > 0) {
+        # At most one aspect per pair: the one with the smallest orb
+        best <- in_orb[which.min(orbs[in_orb])]
+
+        aspects <- rbind(aspects, data.frame(
+          planet1 = planets_a$name[i],
+          planet2 = planets_b$name[j],
           aspect = aspect_defs$aspect[best],
           angle = angle_diff,
           orb = orbs[best],
