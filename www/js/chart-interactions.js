@@ -84,6 +84,17 @@ function outerRingLabel($el) {
   return $el.data('ring-label') || 'Transit';
 }
 
+/**
+ * Shiny input that should receive clicks from this element's chart:
+ * charts inside the synastry panel report to the synastry module,
+ * everything else to the natal info panel.
+ */
+function clickTargetInput($el) {
+  return $el.closest('.synastry-panel').length > 0
+    ? 'synastry-element_clicked'
+    : 'info_panel-element_clicked';
+}
+
 function handlePlanetClick($element) {
   $('.planet-group').removeClass('selected');
   $element.addClass('selected');
@@ -94,7 +105,7 @@ function handlePlanetClick($element) {
   const isOuter = $element.data('chart') === 'outer';
 
   if (typeof Shiny !== 'undefined') {
-    Shiny.setInputValue('info_panel-element_clicked', {
+    Shiny.setInputValue(clickTargetInput($element), {
       name: planetName,
       type: isOuter ? `${outerRingLabel($element)} Planet` : 'Planet',
       details: `${longitude.toFixed(2)}° in ${sign}`,
@@ -153,7 +164,7 @@ function handleZodiacClick($element) {
   const sign = $element.data('sign');
 
   if (typeof Shiny !== 'undefined') {
-    Shiny.setInputValue('info_panel-element_clicked', {
+    Shiny.setInputValue(clickTargetInput($element), {
       name: sign,
       type: 'Zodiac Sign',
       details: getSignElement(sign),

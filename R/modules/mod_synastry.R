@@ -14,7 +14,12 @@
 synastryUI <- function(id) {
   ns <- NS(id)
 
-  tagList(
+  # The .synastry-panel class is the routing marker used by
+  # chart-interactions.js: clicks on chart elements inside it are sent to
+  # this module's element_clicked input instead of the natal info panel.
+  div(
+    class = "synastry-panel",
+
     # Two birth forms in a responsive grid
     div(
       class = "synastry-forms",
@@ -131,7 +136,9 @@ synastryServer <- function(id) {
           div(
             class = "chart-container",
             uiOutput(ns("biwheel_svg"))
-          )
+          ),
+          # Details for the clicked planet/sign (per-person context)
+          uiOutput(ns("selected_info"))
         ),
         card(
           card_header("Inter-Aspects"),
@@ -161,6 +168,49 @@ synastryServer <- function(id) {
       tags$div(
         class = "birth-chart-svg",
         HTML(svg_content)
+      )
+    })
+
+    # Clicked-element details (routed here by chart-interactions.js for
+    # clicks inside .synastry-panel). Person A planets get their context
+    # from chart A, Person B planets from chart B.
+    selected_element <- reactiveVal(NULL)
+
+    observeEvent(input$element_clicked, {
+      selected_element(input$element_clicked)
+    })
+
+    output$selected_info <- renderUI({
+      req(synastry_data(), selected_element())
+      el <- selected_element()
+      data <- synastry_data()
+
+      extra <- NULL
+      if (!is.null(el$type) && grepl("Planet", el$type)) {
+        # Which person's chart does this planet belong to?
+        chart <- if (grepl("Person B", el$type)) data$b else data$a
+        person <- if (grepl("Person B", el$type)) "Person B" else "Person A"
+
+        row <- chart$planets[chart$planets$name == el$name, ]
+        if (nrow(row) == 1) {
+          sign <- get_zodiac_sign(row$longitude)
+          house <- get_house_position(row$longitude, chart$houses$cusp)
+          extra <- tagList(
+            hr(),
+            h5(sprintf("%s's %s in %s (House %d)", person, el$name, sign, house)),
+            p(class = "element-description",
+              get_planet_in_sign_interpretation(el$name, sign))
+          )
+        }
+      }
+
+      div(
+        class = "element-info active synastry-selected-info",
+        h4(el$name),
+        p(class = "element-type", el$type),
+        p(class = "element-position", el$details),
+        p(class = "element-description", el$description),
+        extra
       )
     })
 

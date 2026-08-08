@@ -114,9 +114,15 @@ inputFormUI <- function(id) {
 #' Input Form Server
 #'
 #' @param id Module namespace ID
+#' @param set_values Optional reactive carrying list(values, nonce): when it
+#'   fires, the form widgets are repopulated from `values` (same fields as
+#'   the returned form data: date, time, location_method, location,
+#'   latitude, longitude, house_system) and any stale validation message is
+#'   cleared. Used by the saved-charts loader; the nonce lets the same
+#'   chart be loaded twice in a row.
 #'
 #' @return Reactive containing validated form data
-inputFormServer <- function(id) {
+inputFormServer <- function(id, set_values = NULL) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -127,6 +133,41 @@ inputFormServer <- function(id) {
     output$validation_msg <- renderUI({
       NULL
     })
+
+    # Repopulate the form widgets from externally supplied values
+    # (e.g. loading a saved chart), so what the form shows always matches
+    # the chart being displayed
+    if (!is.null(set_values)) {
+      observeEvent(set_values(), {
+        v <- set_values()$values
+        req(v)
+
+        if (!is.null(v$date)) {
+          updateDateInput(session, "birth_date", value = as.Date(v$date))
+        }
+        if (!is.null(v$time)) {
+          updateTextInput(session, "birth_time", value = v$time)
+        }
+        if (!is.null(v$location_method)) {
+          updateRadioButtons(session, "location_method", selected = v$location_method)
+        }
+        if (!is.null(v$location)) {
+          updateTextInput(session, "location_city", value = v$location)
+        }
+        if (!is.null(v$latitude)) {
+          updateNumericInput(session, "latitude", value = v$latitude)
+        }
+        if (!is.null(v$longitude)) {
+          updateNumericInput(session, "longitude", value = v$longitude)
+        }
+        if (!is.null(v$house_system)) {
+          updateSelectInput(session, "house_system", selected = v$house_system)
+        }
+
+        # Clear any stale success/error alert from a previous submission
+        output$validation_msg <- renderUI(NULL)
+      })
+    }
 
     # Handle form submission
     observeEvent(input$submit, {

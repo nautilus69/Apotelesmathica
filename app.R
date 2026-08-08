@@ -115,8 +115,10 @@ server <- function(input, output, session) {
   # Reactive value to store birth data
   birth_data <- reactiveVal(NULL)
 
-  # Input Form Module
-  form_result <- inputFormServer("input_form")
+  # Input Form Module. form_set_values lets the saved-charts loader
+  # repopulate the form widgets so they match the loaded chart.
+  form_set_values <- reactiveVal(NULL)
+  form_result <- inputFormServer("input_form", set_values = form_set_values)
 
   # Shared compute path: resolve coordinates, calculate the chart, and
   # store the result. Used by both the form-submit path and the
@@ -163,6 +165,9 @@ server <- function(input, output, session) {
     current_user = current_user,
     on_load = function(chart_input) {
       compute_birth_data(chart_input)
+      # Repopulate the form so it reflects the loaded chart (nonce lets
+      # the same chart be loaded repeatedly)
+      form_set_values(list(values = chart_input, nonce = Sys.time()))
     }
   )
 
