@@ -1,5 +1,7 @@
 # Astronomical Calculations
-# Uses Swiss Ephemeris (swephR) for precise planetary positions
+# Uses the self-contained pure-R ephemeris (R/calculations/ephemeris.R),
+# based on public-domain algorithms. Accuracy ~1-2 arcmin for planets,
+# ~3 arcmin for the Moon (valid roughly 1900-2100).
 
 #' Calculate complete birth chart
 #'
@@ -7,19 +9,21 @@
 #' @param time Birth time (as character "HH:MM" or POSIXct)
 #' @param latitude Geographic latitude
 #' @param longitude Geographic longitude
-#' @param timezone Timezone (will be auto-detected if not provided)
+#' @param timezone IANA timezone of the birth place (e.g. "America/New_York")
+#' @param house_system House system code (default "P" for Placidus)
 #'
 #' @return List with planets, houses, and aspects
-calculate_chart <- function(date, time, latitude, longitude, timezone = NULL) {
+calculate_chart <- function(date, time, latitude, longitude, timezone = NULL,
+                            house_system = "P") {
 
-  # Convert to Julian Day
+  # Convert local birth time to Julian Day (UT)
   jd <- calculate_julian_day(date, time, timezone)
 
   # Calculate planetary positions
   planets <- calculate_planets(jd)
 
   # Calculate houses
-  houses <- calculate_houses_system(jd, latitude, longitude)
+  houses <- calculate_houses_system(jd, latitude, longitude, house_system)
 
   # Calculate aspects between planets
   aspects <- calculate_aspects(planets)
@@ -32,13 +36,17 @@ calculate_chart <- function(date, time, latitude, longitude, timezone = NULL) {
   ))
 }
 
-#' Calculate Julian Day from date and time
+#' Calculate Julian Day (UT) from local date and time
+#'
+#' The birth time is interpreted in the birth place's timezone (including
+#' historical DST rules via the OS tz database) and converted to UTC before
+#' computing the Julian Day.
 #'
 #' @param date Date object
-#' @param time Time string or POSIXct
-#' @param timezone Timezone string
+#' @param time Time string "HH:MM" or POSIXct
+#' @param timezone IANA timezone string; UTC is assumed when NULL
 #'
-#' @return Julian Day number
+#' @return Julian Day number (UT)
 calculate_julian_day <- function(date, time, timezone = NULL) {
 
   # Parse time if it's a string
@@ -51,115 +59,107 @@ calculate_julian_day <- function(date, time, timezone = NULL) {
     minute <- as.numeric(format(time, "%M"))
   }
 
-  # Create datetime
-  datetime <- as.POSIXct(paste(date, sprintf("%02d:%02d:00", hour, minute)))
+  tz <- if (is.null(timezone) || is.na(timezone)) "UTC" else timezone
 
-  # Convert to UTC if timezone provided
-  if (!is.null(timezone)) {
-    datetime <- lubridate::with_tz(datetime, "UTC")
-  }
+  # Local datetime at the birth place
+  datetime <- as.POSIXct(
+    sprintf("%s %02d:%02d:00", format(date, "%Y-%m-%d"), hour, minute),
+    tz = tz
+  )
 
-  # Calculate Julian Day using swephR
-  year <- as.numeric(format(datetime, "%Y"))
-  month <- as.numeric(format(datetime, "%m"))
-  day <- as.numeric(format(datetime, "%d"))
-  hour_decimal <- hour + minute/60
+  # UTC components of the same instant
+  year   <- as.numeric(format(datetime, "%Y", tz = "UTC"))
+  month  <- as.numeric(format(datetime, "%m", tz = "UTC"))
+  day    <- as.numeric(format(datetime, "%d", tz = "UTC"))
+  hour_decimal <- as.numeric(format(datetime, "%H", tz = "UTC")) +
+    as.numeric(format(datetime, "%M", tz = "UTC")) / 60
 
-  # Swiss Ephemeris Julian Day calculation
-  # JD = swephR::swe_julday(year, month, day, hour_decimal, SE$GREG_CAL)
-
-  # Simplified calculation (for now, until swephR is properly loaded)
+  # Gregorian calendar to Julian Day Number (integer math), then add time
   a <- floor((14 - month) / 12)
   y <- year + 4800 - a
   m <- month + 12 * a - 3
+  jdn <- day + floor((153 * m + 2) / 5) + 365 * y + floor(y / 4) -
+    floor(y / 100) + floor(y / 400) - 32045
 
-  jd <- day + floor((153 * m + 2) / 5) + 365 * y + floor(y / 4) -
-        floor(y / 100) + floor(y / 400) - 32045 + (hour_decimal / 24)
-
-  return(jd)
+  jdn - 0.5 + hour_decimal / 24
 }
 
 #' Calculate positions of all planets
 #'
-#' @param jd Julian Day
+#' @param jd Julian Day (UT)
 #'
 #' @return Data frame with planet positions
 calculate_planets <- function(jd) {
 
-  # Planet identifiers for Swiss Ephemeris
-  # SE$SUN = 0, SE$MOON = 1, SE$MERCURY = 2, etc.
-  planet_ids <- list(
-    Sun = 0, Moon = 1, Mercury = 2, Venus = 3, Mars = 4,
-    Jupiter = 5, Saturn = 6, Uranus = 7, Neptune = 8, Pluto = 9
-  )
+  # Internal ephemeris keys; names give the display name used in the chart
+  bodies <- c("Sun" = "Sun", "Moon" = "Moon", "Mercury" = "Mercury",
+              "Venus" = "Venus", "Mars" = "Mars", "Jupiter" = "Jupiter",
+              "Saturn" = "Saturn", "Uranus" = "Uranus",
+              "Neptune" = "Neptune", "Pluto" = "Pluto",
+              "North Node" = "NorthNode", "Lilith" = "Lilith",
+              "Chiron" = "Chiron")
 
-  # Initialize results
-  results <- data.frame(
-    name = character(),
-    longitude = numeric(),
-    latitude = numeric(),
-    distance = numeric(),
-    speed = numeric(),
-    stringsAsFactors = FALSE
-  )
+  results <- lapply(names(bodies), function(display_name) {
+    planet_name <- bodies[[display_name]]
+    pos <- compute_body_position(planet_name, jd)
 
-  # Calculate each planet's position
-  for (planet_name in names(planet_ids)) {
-    # This would use swephR::swe_calc_ut in production
-    # For now, create placeholder that will be replaced with actual calculation
+    # Daily speed in longitude via central difference (for retrograde detection)
+    lon_before <- compute_body_position(planet_name, jd - 0.5)$longitude
+    lon_after <- compute_body_position(planet_name, jd + 0.5)$longitude
+    speed <- ((lon_after - lon_before + 180) %% 360) - 180
 
-    # Placeholder calculation (will be replaced with actual swephR call)
-    position <- calculate_planet_position_placeholder(planet_ids[[planet_name]], jd)
-
-    results <- rbind(results, data.frame(
-      name = planet_name,
-      longitude = position$longitude,
-      latitude = position$latitude,
-      distance = position$distance,
-      speed = position$speed,
+    data.frame(
+      name = display_name,
+      longitude = pos$longitude,
+      latitude = pos$latitude,
+      distance = pos$distance,
+      speed = speed,
       stringsAsFactors = FALSE
-    ))
-  }
+    )
+  })
 
-  return(results)
-}
-
-#' Placeholder for planet position calculation
-#' Will be replaced with actual swephR calls
-#'
-#' @param planet_id Planet ID
-#' @param jd Julian Day
-#'
-#' @return List with position data
-calculate_planet_position_placeholder <- function(planet_id, jd) {
-  # This generates reasonable placeholder data
-  # In production, this will use: swephR::swe_calc_ut(jd, planet_id, SE$FLG_SWIEPH)
-
-  set.seed(planet_id + floor(jd))
-
-  list(
-    longitude = (planet_id * 37 + (jd %% 360)) %% 360,
-    latitude = runif(1, -5, 5),
-    distance = runif(1, 0.5, 5.0),
-    speed = runif(1, 0.01, 1.0)
-  )
+  do.call(rbind, results)
 }
 
 #' Calculate aspects between planets
 #'
-#' @param planets Data frame of planet positions
-#' @param orb_tolerance Orb tolerance in degrees (default: 8)
+#' Uses per-aspect orbs: major aspects (conjunction, opposition, trine,
+#' square, sextile) get the wide `orb_tolerance` (default 8 degrees), while
+#' minor aspects (quincunx, semisextile, semisquare, sesquiquadrate,
+#' quintile, septile) use tight aspect-specific orbs. Passing a value other
+#' than 8 for `orb_tolerance` scales all orbs proportionally
+#' (orb_tolerance / 8), so it keeps working as a global tightness control.
+#' Each planet pair reports at most one aspect: the candidate with the
+#' smallest orb that falls within its allowed orb.
 #'
-#' @return Data frame of aspects
+#' @param planets Data frame of planet positions
+#' @param orb_tolerance Orb for major aspects in degrees (default: 8);
+#'   also acts as a proportional multiplier for the minor-aspect orbs
+#'
+#' @return Data frame of aspects with columns planet1, planet2, aspect,
+#'   angle, orb, and major (logical)
 calculate_aspects <- function(planets, orb_tolerance = 8) {
 
-  aspect_angles <- list(
-    conjunction = 0,
-    opposition = 180,
-    trine = 120,
-    square = 90,
-    sextile = 60
+  # Aspect definitions: exact angle, allowed orb, and major/minor flag
+  aspect_defs <- data.frame(
+    aspect = c("conjunction", "opposition", "trine", "square", "sextile",
+               "quincunx", "semisextile", "semisquare", "sesquiquadrate",
+               "quintile", "septile"),
+    angle = c(0, 180, 120, 90, 60,
+              150, 30, 45, 135,
+              72, 51.4286),
+    max_orb = c(8, 8, 8, 8, 8,
+                3, 2, 2, 2,
+                2, 1.5),
+    major = c(TRUE, TRUE, TRUE, TRUE, TRUE,
+              FALSE, FALSE, FALSE, FALSE,
+              FALSE, FALSE),
+    stringsAsFactors = FALSE
   )
+
+  # orb_tolerance keeps working as a global tightness control:
+  # majors use it directly, minors scale proportionally
+  aspect_defs$max_orb <- aspect_defs$max_orb * (orb_tolerance / 8)
 
   aspects <- data.frame(
     planet1 = character(),
@@ -167,6 +167,7 @@ calculate_aspects <- function(planets, orb_tolerance = 8) {
     aspect = character(),
     angle = numeric(),
     orb = numeric(),
+    major = logical(),
     stringsAsFactors = FALSE
   )
 
@@ -178,21 +179,23 @@ calculate_aspects <- function(planets, orb_tolerance = 8) {
       angle_diff <- abs(planets$longitude[i] - planets$longitude[j])
       if (angle_diff > 180) angle_diff <- 360 - angle_diff
 
-      # Check each aspect type
-      for (aspect_name in names(aspect_angles)) {
-        aspect_angle <- aspect_angles[[aspect_name]]
-        orb <- abs(angle_diff - aspect_angle)
+      # Orb from each aspect's exact angle; keep only in-orb candidates
+      orbs <- abs(angle_diff - aspect_defs$angle)
+      in_orb <- which(orbs <= aspect_defs$max_orb)
 
-        if (orb <= orb_tolerance) {
-          aspects <- rbind(aspects, data.frame(
-            planet1 = planets$name[i],
-            planet2 = planets$name[j],
-            aspect = aspect_name,
-            angle = angle_diff,
-            orb = orb,
-            stringsAsFactors = FALSE
-          ))
-        }
+      if (length(in_orb) > 0) {
+        # At most one aspect per pair: the one with the smallest orb
+        best <- in_orb[which.min(orbs[in_orb])]
+
+        aspects <- rbind(aspects, data.frame(
+          planet1 = planets$name[i],
+          planet2 = planets$name[j],
+          aspect = aspect_defs$aspect[best],
+          angle = angle_diff,
+          orb = orbs[best],
+          major = aspect_defs$major[best],
+          stringsAsFactors = FALSE
+        ))
       }
     }
   }

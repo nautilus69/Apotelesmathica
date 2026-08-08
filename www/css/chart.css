@@ -112,12 +112,16 @@
 
 .planet-group {
   cursor: pointer;
-  transition: transform 0.2s ease;
+  /* Scale around the planet itself, not the SVG origin (0,0) */
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
 
 .planet-group:hover,
 .planet-group.hovered {
   transform: scale(1.15);
+  filter: drop-shadow(0 0 6px rgba(74, 88, 153, 0.55));
 }
 
 .planet-group:active {
@@ -128,6 +132,10 @@
   stroke: #FF6B6B;
   stroke-width: 3;
   fill: #FFF5F5;
+}
+
+.planet-group.selected {
+  filter: drop-shadow(0 0 8px rgba(255, 107, 107, 0.6));
 }
 
 .planet-group.selected .planet-symbol {
@@ -186,11 +194,11 @@
    Interactive States
    ============================================ */
 
-/* Highlight related elements on hover */
-.planet-group:hover ~ .aspect-line[data-planet1],
-.planet-group:hover ~ .aspect-line[data-planet2] {
+/* Aspect lines connected to the hovered planet (class toggled by JS —
+   a sibling selector cannot reach lines inside a different <g>) */
+.aspect-line.related {
   opacity: 1 !important;
-  stroke-width: 2;
+  stroke-width: 2.5 !important;
 }
 
 /* Touch feedback */
@@ -272,7 +280,46 @@ svg {
 }
 
 .birth-chart-svg {
-  animation: fadeIn 0.4s ease-out;
+  animation: fadeIn 0.5s ease-out;
+}
+
+/* Staggered pop-in for planets when the chart renders */
+@keyframes planetPop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.planet-group {
+  animation: planetPop 0.45s ease-out backwards;
+}
+
+.planet-group:nth-child(1)  { animation-delay: 0.10s; }
+.planet-group:nth-child(2)  { animation-delay: 0.16s; }
+.planet-group:nth-child(3)  { animation-delay: 0.22s; }
+.planet-group:nth-child(4)  { animation-delay: 0.28s; }
+.planet-group:nth-child(5)  { animation-delay: 0.34s; }
+.planet-group:nth-child(6)  { animation-delay: 0.40s; }
+.planet-group:nth-child(7)  { animation-delay: 0.46s; }
+.planet-group:nth-child(8)  { animation-delay: 0.52s; }
+.planet-group:nth-child(9)  { animation-delay: 0.58s; }
+.planet-group:nth-child(10) { animation-delay: 0.64s; }
+
+/* Aspect lines draw in after the wheel appears */
+@keyframes aspectFade {
+  from { opacity: 0; }
+}
+
+.aspect-line {
+  animation: aspectFade 0.6s ease-out 0.3s backwards;
 }
 
 /* Pulse animation for selected elements */
@@ -292,6 +339,8 @@ svg {
 /* Disable animations for reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   .birth-chart-svg,
+  .planet-group,
+  .aspect-line,
   .planet-group.selected {
     animation: none;
   }
@@ -322,6 +371,49 @@ svg {
 
   .aspect-line {
     opacity: 0.4 !important;
+  }
+}
+
+/* ============================================
+   Export Buttons
+   ============================================ */
+
+.chart-export-buttons {
+  display: none; /* revealed by chart-export.js once a chart exists */
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.5rem auto 1rem;
+  max-width: 600px;
+}
+
+.chart-export-buttons.visible {
+  display: flex;
+}
+
+.chart-export-buttons .btn i {
+  margin-right: 0.35rem;
+}
+
+/* Print: only the chart area should end up on paper */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .chart-container,
+  .chart-container * {
+    visibility: visible;
+  }
+
+  .chart-container {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+
+  .chart-export-buttons {
+    display: none !important;
   }
 }
 

@@ -5,7 +5,7 @@ A modular Shiny application for calculating and visualizing astrological birth c
 ## 📋 Phase 1 Features
 
 - **Interactive Birth Chart Visualization**: Click on planets and zodiac signs to see detailed information
-- **Precise Astronomical Calculations**: Uses Swiss Ephemeris for accurate planetary positions
+- **Precise Astronomical Calculations**: Self-contained pure-R ephemeris (public-domain algorithms, ~1-2 arcmin accuracy, no external data files)
 - **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 - **Modular Architecture**: Clean separation of concerns for easy maintenance and extensibility
 
@@ -20,6 +20,7 @@ Apotelesmathica/
 │   │   ├── mod_chart_display.R    # Interactive chart visualization
 │   │   └── mod_info_panel.R       # Information display panel
 │   ├── calculations/              # Astronomical calculations
+│   │   ├── ephemeris.R            # Pure-R planetary theory (public domain)
 │   │   ├── astronomical_calc.R    # Planetary position calculations
 │   │   ├── house_system.R         # Astrological house calculations
 │   │   └── coordinates.R          # Location & timezone utilities
@@ -55,7 +56,6 @@ install.packages(c(
   "bslib",
   "htmltools",
   "jsonlite",
-  "swephR",
   "lutz",
   "tidygeocoder",
   "dplyr",
@@ -64,18 +64,14 @@ install.packages(c(
 ))
 ```
 
-### Swiss Ephemeris Setup
+### Ephemeris
 
-The `swephR` package requires Swiss Ephemeris data files:
-
-```r
-# Install swephR
-install.packages("swephR")
-
-# The package will download necessary ephemeris files automatically
-# on first use, or you can manually download them from:
-# https://www.astro.com/ftp/swisseph/
-```
+Planetary positions and house cusps are computed by a self-contained
+pure-R ephemeris (`R/calculations/ephemeris.R`) based on public-domain
+algorithms (Van Flandern & Pulkkinen / Schlyter). No external ephemeris
+data files or astronomy packages are required. Accuracy is ~1-2 arcmin
+for planets and ~3 arcmin for the Moon (valid roughly 1900-2100), well
+below the 0.1° display granularity.
 
 ## 📱 Running the App
 
@@ -117,7 +113,7 @@ rsconnect::deployApp()
 # Dockerfile (to be created)
 FROM rocker/shiny:latest
 
-RUN R -e "install.packages(c('shiny', 'bslib', 'swephR', ...))"
+RUN R -e "install.packages(c('shiny', 'bslib', 'lutz', 'tidygeocoder', ...))"
 
 COPY . /srv/shiny-server/apotelesmathica/
 EXPOSE 3838
@@ -248,8 +244,8 @@ planet_ids <- list(
 **Issue**: "Error: geocoding failed"
 - **Solution**: Check internet connection or switch to coordinate input method
 
-**Issue**: "swephR package not found"
-- **Solution**: `install.packages("swephR")`
+**Issue**: Positions look wrong for very old dates
+- **Solution**: The built-in ephemeris is optimized for roughly 1900-2100. Outside that range accuracy degrades gradually.
 
 **Issue**: Chart not displaying
 - **Solution**: Check browser console for JavaScript errors, ensure modern browser
@@ -312,7 +308,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🙏 Acknowledgments
 
-- **Swiss Ephemeris**: Precise astronomical calculations
+- **Van Flandern & Pulkkinen / Paul Schlyter**: Public-domain planetary position algorithms
 - **OpenStreetMap**: Geocoding services
 - **Shiny**: Reactive web framework
 - **Bootstrap 5**: UI components
@@ -326,7 +322,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ### Astrology
 - [Astro.com](https://www.astro.com) - Reference for calculations
-- [Swiss Ephemeris Documentation](https://www.astro.com/swisseph/)
+- [Paul Schlyter, "How to compute planetary positions"](https://stjarnhimlen.se/comp/ppcomp.html)
 
 ### Development
 - [Shiny Documentation](https://shiny.rstudio.com/)

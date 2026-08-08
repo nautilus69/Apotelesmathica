@@ -86,7 +86,10 @@ get_planet_description <- function(planet) {
     "Saturn" = "Saturn represents structure, discipline, and responsibility. It shows where you face challenges and build mastery.",
     "Uranus" = "Uranus represents innovation, change, and rebellion. It shows where you seek freedom and uniqueness.",
     "Neptune" = "Neptune represents dreams, spirituality, and imagination. It shows your connection to the divine and creative inspiration.",
-    "Pluto" = "Pluto represents transformation, power, and regeneration. It shows where you experience deep change and renewal."
+    "Pluto" = "Pluto represents transformation, power, and regeneration. It shows where you experience deep change and renewal.",
+    "North Node" = "The North Node represents your karmic path and soul's direction of growth. It shows the qualities and experiences you are meant to develop in this lifetime.",
+    "Lilith" = "Lilith (the Black Moon) represents your raw instincts, repressed desires, and untamed nature. It shows where you refuse to compromise and reclaim your authentic power.",
+    "Chiron" = "Chiron represents the wounded healer, your deepest wound and greatest gift. It shows where early pain becomes a source of wisdom and healing for others."
   )
 
   return(descriptions[[planet]] %||% "No description available.")

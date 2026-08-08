@@ -13,16 +13,24 @@ chartDisplayUI <- function(id) {
     # Chart container - responsive and centered
     div(
       class = "chart-container",
-      uiOutput(ns("chart_svg")),
+      uiOutput(ns("chart_svg"))
+    ),
 
-      # Loading indicator
-      conditionalPanel(
-        condition = sprintf("$('%s').hasClass('calculating')", ns("chart_svg")),
-        div(
-          class = "chart-loading",
-          div(class = "spinner-border text-primary", role = "status"),
-          p("Calculating planetary positions...")
-        )
+    # Export controls (client-side only - handled by www/js/chart-export.js;
+    # revealed by JS once a rendered .birth-chart SVG exists)
+    div(
+      class = "chart-export-buttons",
+      tags$button(
+        type = "button",
+        class = "btn btn-outline-primary btn-sm export-png-btn",
+        icon("download"),
+        "Download PNG"
+      ),
+      tags$button(
+        type = "button",
+        class = "btn btn-outline-primary btn-sm export-print-btn",
+        icon("print"),
+        "Print / Save PDF"
       )
     ),
 
@@ -47,7 +55,17 @@ chartDisplayServer <- function(id, birth_data) {
 
     # Generate SVG chart
     output$chart_svg <- renderUI({
-      req(birth_data())
+      # Empty state before the first calculation
+      if (is.null(birth_data())) {
+        return(div(
+          class = "chart-container empty",
+          div(
+            class = "chart-placeholder",
+            icon("star", class = "fa-2x"),
+            p("Enter your birth information to generate a chart")
+          )
+        ))
+      }
 
       chart_data <- birth_data()$calculations
 

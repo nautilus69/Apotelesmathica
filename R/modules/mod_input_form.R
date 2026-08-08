@@ -81,6 +81,20 @@ inputFormUI <- function(id) {
       )
     ),
 
+    # House system selector
+    selectInput(
+      ns("house_system"),
+      "House System:",
+      choices = c(
+        "Placidus" = "P",
+        "Equal" = "E",
+        "Whole Sign" = "W",
+        "Porphyry" = "O"
+      ),
+      selected = "P",
+      width = "100%"
+    ),
+
     # Submit button
     div(
       class = "form-submit-container",
@@ -147,7 +161,8 @@ inputFormServer <- function(id) {
         location_method = input$location_method,
         location = if(input$location_method == "city") input$location_city else NULL,
         latitude = if(input$location_method == "coords") input$latitude else NULL,
-        longitude = if(input$location_method == "coords") input$longitude else NULL
+        longitude = if(input$location_method == "coords") input$longitude else NULL,
+        house_system = input$house_system
       ))
 
       # Show success feedback

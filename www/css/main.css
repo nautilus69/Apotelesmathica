@@ -276,6 +276,16 @@ body {
   z-index: 1000;
   white-space: nowrap;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+
+.chart-tooltip.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
 }
 
 /* ============================================
@@ -380,4 +390,30 @@ select:focus {
   .element-info {
     border-width: 3px;
   }
+}
+
+/* ============================================
+   Interpretation Sections (info panel)
+   ============================================ */
+
+.interpretation-section {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background-color: #F6F5FB;
+  border-left: 3px solid #4A5899;
+  border-radius: 4px;
+}
+
+.interpretation-section h5 {
+  margin: 0 0 0.4rem 0;
+  color: #2C3E50;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.interpretation-section .interpretation-text {
+  margin: 0;
+  color: #4A4A5A;
+  font-size: 0.88rem;
+  line-height: 1.55;
 }

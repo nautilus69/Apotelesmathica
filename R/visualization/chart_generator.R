@@ -94,7 +94,10 @@ get_planet_symbol <- function(planet) {
     "Saturn" = "♄",
     "Uranus" = "♅",
     "Neptune" = "♆",
-    "Pluto" = "♇"
+    "Pluto" = "♇",
+    "North Node" = "☊",
+    "Lilith" = "⚸",
+    "Chiron" = "⚷"
   )
 
   return(symbols[[planet]] %||% "")
@@ -111,7 +114,13 @@ get_aspect_symbol <- function(aspect) {
     "opposition" = "☍",
     "trine" = "△",
     "square" = "□",
-    "sextile" = "⚹"
+    "sextile" = "⚹",
+    "quincunx" = "⚻",
+    "semisextile" = "⚺",
+    "semisquare" = "∠",
+    "sesquiquadrate" = "⚼",
+    "quintile" = "Q",
+    "septile" = "S"
   )
 
   return(symbols[[aspect]] %||% "")
@@ -127,8 +136,14 @@ get_aspect_color <- function(aspect) {
     "conjunction" = "#FFD700",  # Gold
     "opposition" = "#FF4444",   # Red
     "trine" = "#44AA44",        # Green
-    "square" = "#FF6644",       # Orange-red
-    "sextile" = "#4488FF"       # Blue
+    "square" = "#FF6644",         # Orange-red
+    "sextile" = "#4488FF",        # Blue
+    "quincunx" = "#5F9EA0",       # Muted teal (cadet blue)
+    "semisextile" = "#8FBC8F",    # Muted sage green
+    "semisquare" = "#B08888",     # Muted dusty rose
+    "sesquiquadrate" = "#A9A9A9", # Muted grey
+    "quintile" = "#7FA8A8",       # Muted grey-teal
+    "septile" = "#9999AA"         # Muted slate grey
   )
 
   return(colors[[aspect]] %||% "#888888")

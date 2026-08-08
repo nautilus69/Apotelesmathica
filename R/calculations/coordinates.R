@@ -66,8 +66,9 @@ get_coordinates <- function(location = NULL, lat = NULL, lon = NULL) {
 get_timezone <- function(lat, lon) {
 
   tryCatch({
-    # Use lutz package for timezone lookup
-    tz <- lutz::tz_lookup_coords(lat, lon, method = "accurate")
+    # Use lutz package for timezone lookup.
+    # "fast" uses lutz's bundled data ("accurate" would require the sf package).
+    tz <- lutz::tz_lookup_coords(lat, lon, method = "fast", warn = FALSE)
     return(tz)
   }, error = function(e) {
     warning("Timezone lookup failed: ", e$message)
