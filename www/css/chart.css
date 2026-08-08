@@ -168,6 +168,50 @@
 }
 
 /* ============================================
+   Outer Ring (Transit) Planets
+   ============================================ */
+
+.planet-group.outer circle {
+  stroke: #7C6A8A;
+}
+
+.planet-group.outer .planet-symbol {
+  fill: #7C6A8A;
+  font-size: 15px;
+}
+
+.planet-group.outer.selected circle {
+  stroke: #FF6B6B;
+}
+
+/* Mobile - outer ring stays slightly smaller than the natal ring */
+@media (max-width: 768px) {
+  .planet-group.outer circle {
+    r: 17;
+  }
+}
+
+@media (max-width: 576px) {
+  .planet-group.outer circle {
+    r: 19;
+  }
+}
+
+/* ============================================
+   Overlay Controls
+   ============================================ */
+
+.chart-overlay-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 0 auto 0.5rem;
+  max-width: 600px;
+}
+
+/* ============================================
    Aspect Lines
    ============================================ */
 
@@ -180,6 +224,17 @@
 .aspect-line.hovered {
   opacity: 1 !important;
   stroke-width: 2 !important;
+}
+
+/* Cross-aspect lines (natal ring to outer/transit ring): dashed in the
+   SVG itself; hover/related states are shared with .aspect-line */
+.cross-aspect-line {
+  stroke-linecap: round;
+}
+
+.cross-aspect-line:hover,
+.cross-aspect-line.hovered {
+  stroke-dasharray: none;
 }
 
 /* Touch devices - make aspect lines more visible */

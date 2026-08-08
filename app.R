@@ -10,6 +10,7 @@ library(shinyjs)
 source("R/modules/mod_input_form.R")
 source("R/modules/mod_chart_display.R")
 source("R/modules/mod_info_panel.R")
+source("R/modules/mod_synastry.R")
 source("R/calculations/ephemeris.R")
 source("R/calculations/astronomical_calc.R")
 source("R/calculations/house_system.R")
@@ -53,27 +54,41 @@ ui <- page_fluid(
     p("Precise Birth Chart Calculator", class = "app-subtitle")
   ),
 
-  # Main layout - responsive grid: stacked on small screens,
-  # form (4) + chart (8) side by side with details below on large screens
-  layout_columns(
-    col_widths = breakpoints(sm = 12, lg = c(4, 8, 12)),
+  # Main navigation: natal chart vs synastry comparison
+  navset_tab(
+    id = "main_nav",
 
-    # Input Form Card
-    card(
-      card_header("Birth Information"),
-      inputFormUI("input_form")
+    nav_panel(
+      "Natal Chart",
+
+      # Main layout - responsive grid: stacked on small screens,
+      # form (4) + chart (8) side by side with details below on large screens
+      layout_columns(
+        col_widths = breakpoints(sm = 12, lg = c(4, 8, 12)),
+
+        # Input Form Card
+        card(
+          card_header("Birth Information"),
+          inputFormUI("input_form")
+        ),
+
+        # Chart Display Card
+        card(
+          card_header("Birth Chart"),
+          chartDisplayUI("chart_display")
+        ),
+
+        # Info Panel Card
+        card(
+          card_header("Chart Details"),
+          infoPanelUI("info_panel")
+        )
+      )
     ),
 
-    # Chart Display Card
-    card(
-      card_header("Birth Chart"),
-      chartDisplayUI("chart_display")
-    ),
-
-    # Info Panel Card
-    card(
-      card_header("Chart Details"),
-      infoPanelUI("info_panel")
+    nav_panel(
+      "Synastry",
+      synastryUI("synastry")
     )
   ),
 
@@ -127,6 +142,9 @@ server <- function(input, output, session) {
 
   # Info Panel Module
   infoPanelServer("info_panel", birth_data)
+
+  # Synastry Module (self-contained: own forms, biwheel, aspect table)
+  synastryServer("synastry")
 }
 
 # Run the application

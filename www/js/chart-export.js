@@ -11,9 +11,21 @@
    Show/hide export buttons with chart presence
    ============================================ */
 
+/**
+ * Find the chart SVG belonging to a given export control: the one inside
+ * the same tab pane (or, failing that, the nearest shared container).
+ * Multiple charts can exist at once (natal tab + synastry tab stay in the
+ * DOM together), so document-global queries would grab the wrong one.
+ */
+function findOwnChartSvg(el) {
+  const $scope = $(el).closest('.tab-pane, .synastry-panel, body');
+  return $scope.find('svg.birth-chart')[0] || null;
+}
+
 function updateExportButtonVisibility() {
-  const hasChart = document.querySelector('svg.birth-chart') !== null;
-  $('.chart-export-buttons').toggleClass('visible', hasChart);
+  $('.chart-export-buttons').each(function() {
+    $(this).toggleClass('visible', findOwnChartSvg(this) !== null);
+  });
 }
 
 // Re-check whenever Shiny inserts new output (fires after DOM update)
@@ -36,6 +48,7 @@ const CHART_EXPORT_STYLES = [
   'text { font-family: "Segoe UI", Helvetica, Arial, sans-serif; }',
   '.zodiac-symbol { font-size: 20px; fill: #4A5899; font-weight: 600; }',
   '.planet-symbol { font-size: 18px; fill: #4A5899; font-weight: 600; }',
+  '.planet-group.outer .planet-symbol { font-size: 15px; fill: #7C6A8A; }',
   '.house-number { font-size: 14px; fill: #6C757D; font-weight: 500; }'
 ].join('\n');
 
@@ -97,7 +110,7 @@ function downloadBlob(blob, filename) {
 $(document).on('click', '.export-png-btn', function(e) {
   e.preventDefault();
 
-  const svgEl = document.querySelector('svg.birth-chart');
+  const svgEl = findOwnChartSvg(this);
   if (!svgEl) return; // no chart rendered yet - no-op
 
   const EXPORT_SIZE = 1200; // 2x the native 600px chart

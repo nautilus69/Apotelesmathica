@@ -67,15 +67,22 @@ $(document).on('click', '.planet-group', function(e) {
 $(document).on('mouseenter', '.planet-group', function(e) {
   const $el = $(this);
   $el.addClass('hovered');
-  highlightRelatedAspects($el.data('planet'), true);
+  highlightRelatedAspects($el, true);
 
-  const tooltipText = `${$el.data('planet')}: ${Number($el.data('longitude')).toFixed(1)}° ${$el.data('sign')}`;
+  // Outer-ring planets carry their context in data-ring-label
+  // ("Transit", "Progressed", "Person B", ...)
+  const prefix = $el.data('chart') === 'outer' ? `${outerRingLabel($el)} ` : '';
+  const tooltipText = `${prefix}${$el.data('planet')}: ${Number($el.data('longitude')).toFixed(1)}° ${$el.data('sign')}`;
   showTooltipText(tooltipText, e);
 }).on('mouseleave', '.planet-group', function() {
   $(this).removeClass('hovered');
-  highlightRelatedAspects($(this).data('planet'), false);
+  highlightRelatedAspects($(this), false);
   hideTooltip();
 });
+
+function outerRingLabel($el) {
+  return $el.data('ring-label') || 'Transit';
+}
 
 function handlePlanetClick($element) {
   $('.planet-group').removeClass('selected');
@@ -84,11 +91,12 @@ function handlePlanetClick($element) {
   const planetName = $element.data('planet');
   const longitude = Number($element.data('longitude'));
   const sign = $element.data('sign');
+  const isOuter = $element.data('chart') === 'outer';
 
   if (typeof Shiny !== 'undefined') {
     Shiny.setInputValue('info_panel-element_clicked', {
       name: planetName,
-      type: 'Planet',
+      type: isOuter ? `${outerRingLabel($element)} Planet` : 'Planet',
       details: `${longitude.toFixed(2)}° in ${sign}`,
       description: getPlanetDescription(planetName)
     }, { priority: 'event' });
@@ -96,14 +104,30 @@ function handlePlanetClick($element) {
 }
 
 /**
- * Highlight aspect lines connected to a planet
+ * Highlight aspect lines connected to a planet, ring-aware:
+ * - natal planets match natal aspect lines (either end) and cross-aspect
+ *   lines on their natal end (data-planet1)
+ * - outer-ring planets match only cross-aspect lines on their outer end
+ *   (data-planet2), since both rings share body names
  */
-function highlightRelatedAspects(planetName, on) {
-  $('.aspect-line').each(function() {
+function highlightRelatedAspects($planet, on) {
+  const planetName = $planet.data('planet');
+  const isOuter = $planet.data('chart') === 'outer';
+  // Scope to the same SVG so multiple charts (tabs) don't cross-highlight
+  const $svg = $planet.closest('svg');
+
+  $svg.find('.aspect-line').each(function() {
     const $line = $(this);
-    if ($line.data('planet1') === planetName || $line.data('planet2') === planetName) {
-      $line.toggleClass('related', on);
+    const isCross = $line.hasClass('cross-aspect-line');
+    let related;
+    if (isOuter) {
+      related = isCross && $line.data('planet2') === planetName;
+    } else {
+      related = isCross
+        ? $line.data('planet1') === planetName
+        : ($line.data('planet1') === planetName || $line.data('planet2') === planetName);
     }
+    if (related) $line.toggleClass('related', on);
   });
 }
 
