@@ -7,6 +7,11 @@ library(bslib)
 library(shinyjs)
 
 # Source all modules and functions
+source("R/storage/database.R")
+source("R/storage/charts.R")
+source("R/utils/auth.R")
+source("R/modules/mod_auth.R")
+source("R/modules/mod_saved_charts.R")
 source("R/modules/mod_input_form.R")
 source("R/modules/mod_chart_display.R")
 source("R/modules/mod_info_panel.R")
@@ -47,9 +52,10 @@ ui <- page_fluid(
     tags$meta(name = "viewport", content = "width=device-width, initial-scale=1.0")
   ),
 
-  # Title
+  # Title (with right-aligned account area; app stays fully usable logged-out)
   div(
     class = "app-header",
+    authUI("auth"),
     h1("✨ Apotelesmathica", class = "app-title"),
     p("Precise Birth Chart Calculator", class = "app-subtitle")
   ),
@@ -69,7 +75,8 @@ ui <- page_fluid(
         # Input Form Card
         card(
           card_header("Birth Information"),
-          inputFormUI("input_form")
+          inputFormUI("input_form"),
+          savedChartsUI("saved_charts")
         ),
 
         # Chart Display Card
@@ -102,40 +109,62 @@ ui <- page_fluid(
 # Define Server
 server <- function(input, output, session) {
 
+  # Auth Module (session-scoped account state; NULL when logged out)
+  current_user <- authServer("auth")
+
   # Reactive value to store birth data
   birth_data <- reactiveVal(NULL)
 
   # Input Form Module
   form_result <- inputFormServer("input_form")
 
-  # When form is submitted, calculate chart data
-  observeEvent(form_result(), {
-    req(form_result())
+  # Shared compute path: resolve coordinates, calculate the chart, and
+  # store the result. Used by both the form-submit path and the
+  # saved-charts load path (saved charts carry resolved lat/lon, so
+  # loading never re-geocodes).
+  compute_birth_data <- function(chart_input) {
 
-    # Get coordinates
+    # Get coordinates (lat/lon take precedence when present)
     coords <- get_coordinates(
-      location = form_result()$location,
-      lat = form_result()$latitude,
-      lon = form_result()$longitude
+      location = chart_input$location,
+      lat = chart_input$latitude,
+      lon = chart_input$longitude
     )
 
     # Calculate astronomical positions
     chart_calc <- calculate_chart(
-      date = form_result()$date,
-      time = form_result()$time,
+      date = chart_input$date,
+      time = chart_input$time,
       latitude = coords$lat,
       longitude = coords$lon,
       timezone = coords$timezone,
-      house_system = form_result()$house_system %||% "P"
+      house_system = chart_input$house_system %||% "P"
     )
 
     # Store complete birth data
     birth_data(list(
-      input = form_result(),
+      input = chart_input,
       coordinates = coords,
       calculations = chart_calc
     ))
+  }
+
+  # When form is submitted, calculate chart data
+  observeEvent(form_result(), {
+    req(form_result())
+    compute_birth_data(form_result())
   })
+
+  # Saved Charts Module (save/load/delete chart inputs; loading recomputes
+  # via the same path as a fresh form submission)
+  savedChartsServer(
+    "saved_charts",
+    birth_data = birth_data,
+    current_user = current_user,
+    on_load = function(chart_input) {
+      compute_birth_data(chart_input)
+    }
+  )
 
   # Chart Display Module
   chartDisplayServer("chart_display", birth_data)

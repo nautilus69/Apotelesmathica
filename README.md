@@ -8,6 +8,8 @@ A modular Shiny application for calculating and visualizing astrological birth c
 - **Precise Astronomical Calculations**: Self-contained pure-R ephemeris (public-domain algorithms, ~1-2 arcmin accuracy, no external data files)
 - **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 - **Modular Architecture**: Clean separation of concerns for easy maintenance and extensibility
+- **Accounts & Saved Charts**: Register an account and save charts to a local SQLite database for later retrieval
+- **Cached Geocoding**: Geocoding and timezone lookups are cached per process (memoise), so repeated identical location queries do not re-hit the OpenStreetMap API
 
 ## 🏗️ Architecture
 
@@ -109,17 +111,37 @@ rsconnect::deployApp()
 
 #### Docker
 
-```dockerfile
-# Dockerfile (to be created)
-FROM rocker/shiny:latest
+A `Dockerfile` is included at the repository root. It uses a lean
+`rocker/r-ver:4.5.1` base (no shiny-server), installs the package
+Imports from `DESCRIPTION`, and serves the app with `shiny::runApp()`
+on port 3838.
 
-RUN R -e "install.packages(c('shiny', 'bslib', 'lutz', 'tidygeocoder', ...))"
+Build the image:
 
-COPY . /srv/shiny-server/apotelesmathica/
-EXPOSE 3838
-
-CMD ["/usr/bin/shiny-server"]
+```bash
+docker build -t apotelesmathica .
 ```
+
+Run it with a persistent volume for `/data` (this is where the SQLite
+database holding user accounts and saved charts lives — the path is
+controlled by the `APOTELESMATHICA_DB` environment variable, which
+defaults to `/data/apotelesmathica.sqlite` in the image):
+
+```bash
+docker run -d \
+  --name apotelesmathica \
+  -p 3838:3838 \
+  -v apotelesmathica-data:/data \
+  apotelesmathica
+```
+
+The app is then available at `http://localhost:3838`. Without the
+volume, accounts and saved charts are lost when the container is
+removed.
+
+Note: geocoding and timezone lookups are cached per R process
+(in-memory via memoise), so the cache is empty after each container
+restart and is not shared between containers.
 
 ## 🎯 Usage
 

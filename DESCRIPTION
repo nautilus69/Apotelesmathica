@@ -16,7 +16,11 @@ Imports:
     tidygeocoder,
     dplyr,
     glue,
-    shinyjs
+    shinyjs,
+    DBI,
+    RSQLite,
+    sodium,
+    memoise
 Suggests:
     testthat (>= 3.0.0)
 Encoding: UTF-8

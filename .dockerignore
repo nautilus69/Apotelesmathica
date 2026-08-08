@@ -1,0 +1,7 @@
+# Exclude from the Docker build context
+.git
+data/
+tests/
+*.Rproj
+.Rbuildignore
+README.md

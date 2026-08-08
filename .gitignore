@@ -16,6 +16,9 @@ rsconnect/
 data/*.rds
 data/*.csv
 
+# Local database (SQLite user accounts / saved charts — never commit)
+data/
+
 # Logs
 *.log
 

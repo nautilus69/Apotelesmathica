@@ -36,6 +36,31 @@ test_that("Coordinate validation works correctly", {
   expect_false(validate_coordinates(0, NULL))
 })
 
+test_that("Location string normalization collapses whitespace", {
+  source("../../R/calculations/coordinates.R")
+
+  expect_equal(normalize_location("  London, UK  "), "London, UK")
+  expect_equal(normalize_location("New   York,\tUSA"), "New York, USA")
+  expect_equal(normalize_location("Paris"), "Paris")
+  expect_equal(normalize_location("   "), "")
+})
+
+test_that("Geocoding and timezone lookups are memoised per process", {
+  source("../../R/calculations/coordinates.R")
+
+  expect_true(memoise::is.memoised(geocode_location_cached))
+  expect_true(memoise::is.memoised(timezone_lookup_cached))
+
+  # Timezone lookup is offline (lutz bundled data) - safe to exercise.
+  memoise::forget(timezone_lookup_cached)
+  expect_false(memoise::has_cache(timezone_lookup_cached)(51.5074, -0.1278))
+  tz1 <- get_timezone(51.5074, -0.1278)
+  expect_true(memoise::has_cache(timezone_lookup_cached)(51.5074, -0.1278))
+  tz2 <- get_timezone(51.5074, -0.1278)
+  expect_identical(tz1, tz2)
+  expect_equal(tz1, "Europe/London")
+})
+
 test_that("Date range validation works correctly", {
   # Valid dates
   expect_true(validate_date_range(as.Date("2000-01-01")))
